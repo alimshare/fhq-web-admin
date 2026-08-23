@@ -82,4 +82,35 @@ class TransactionKategoriController extends Controller
 
         return redirect()->route('keuangan.kategori.index')->with('success', 'Kategori berhasil dihapus.');
     }
+
+    /**
+     * Simpan kategori baru via AJAX dari form transaksi.
+     * Mengembalikan JSON {nama, jenis} atau {message} dengan status 422.
+     */
+    public function quickStore(Request $request)
+    {
+        $data = $request->validate([
+            'nama'  => 'required|string|max:100',
+            'jenis' => 'required|in:masuk,keluar',
+        ]);
+
+        $exists = TransactionKategori::where('nama', $data['nama'])
+            ->where('jenis', $data['jenis'])
+            ->exists();
+
+        if ($exists) {
+            return response()->json(
+                ['message' => 'Kategori "' . $data['nama'] . '" untuk jenis ' . $data['jenis'] . ' sudah ada.'],
+                422
+            );
+        }
+
+        $kategori = TransactionKategori::create([
+            'nama'   => $data['nama'],
+            'jenis'  => $data['jenis'],
+            'urutan' => 0,
+        ]);
+
+        return response()->json(['nama' => $kategori->nama, 'jenis' => $kategori->jenis]);
+    }
 }

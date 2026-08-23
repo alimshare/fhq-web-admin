@@ -188,12 +188,13 @@ Route::group(['middleware' => []], function () {
 
 			// Manage Kategori
 			Route::prefix('kategori')->name('kategori.')->group(function () {
-				Route::get('',        [TransactionKategoriController::class, 'index'])->name('index')->middleware(['permission:list-keuangan-kategori']);
-				Route::get('add',     [TransactionKategoriController::class, 'create'])->name('create')->middleware(['permission:add-keuangan-kategori']);
-				Route::post('add',    [TransactionKategoriController::class, 'store'])->name('store')->middleware(['permission:add-keuangan-kategori']);
-				Route::get('{id}/edit', [TransactionKategoriController::class, 'edit'])->name('edit')->middleware(['permission:edit-keuangan-kategori']);
-				Route::put('{id}',    [TransactionKategoriController::class, 'update'])->name('update')->middleware(['permission:edit-keuangan-kategori']);
-				Route::delete('{id}', [TransactionKategoriController::class, 'destroy'])->name('destroy')->middleware(['permission:delete-keuangan-kategori']);
+				Route::get('',           [TransactionKategoriController::class, 'index'])->name('index')->middleware(['permission:list-keuangan-kategori']);
+				Route::get('add',        [TransactionKategoriController::class, 'create'])->name('create')->middleware(['permission:add-keuangan-kategori']);
+				Route::post('add',       [TransactionKategoriController::class, 'store'])->name('store')->middleware(['permission:add-keuangan-kategori']);
+				Route::post('quick-add', [TransactionKategoriController::class, 'quickStore'])->name('quick-add')->middleware(['permission:add-keuangan-kategori']);
+				Route::get('{id}/edit',  [TransactionKategoriController::class, 'edit'])->name('edit')->middleware(['permission:edit-keuangan-kategori']);
+				Route::put('{id}',       [TransactionKategoriController::class, 'update'])->name('update')->middleware(['permission:edit-keuangan-kategori']);
+				Route::delete('{id}',    [TransactionKategoriController::class, 'destroy'])->name('destroy')->middleware(['permission:delete-keuangan-kategori']);
 			});
 		});
 	}

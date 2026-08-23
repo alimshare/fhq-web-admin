@@ -94,6 +94,9 @@
                                         @endforeach
                                     </optgroup>
                                 @endforeach
+                                @allow('add-keuangan-kategori')
+                                <option value="__OTHER__">+ Tambah kategori baru…</option>
+                                @endallow
                             </select>
                             <span class="fin-hint">Pilih kategori yang sudah ada agar laporan tetap rapi.</span>
                             @error('kategori') <span class="fin-error">{{ $message }}</span> @enderror
@@ -180,3 +183,31 @@
         </div>
     </div>
 </form>
+
+@allow('add-keuangan-kategori')
+{{-- Modal tambah kategori baru via AJAX --}}
+<div id="modalKategoriBaru" class="modal" style="max-width: 480px; width: 92%;">
+    <div class="modal-content">
+        <h5 style="margin-top: 0; font-size: 1rem; font-weight: 700; color: #37474f;">Tambah Kategori Baru</h5>
+
+        <div id="modalKategoriError"
+             style="display: none; border-left: 4px solid #e53935; border-radius: 4px;
+                    padding: 10px 14px; margin-bottom: 14px; background: #ffebee; color: #c62828; font-size: .85rem;"></div>
+
+        <div class="input-field" style="margin-top: 0;">
+            <input type="text" id="inputKategoriBaru" maxlength="100" autocomplete="off">
+            <label for="inputKategoriBaru">Nama Kategori</label>
+        </div>
+
+        <p style="font-size: .8rem; color: #90a4ae; margin: -8px 0 0;">
+            Jenis: <strong id="labelKategoriJenis"></strong>
+        </p>
+    </div>
+    <div class="modal-footer">
+        <a href="#!" id="btnBatalKategori" class="modal-action modal-close btn-flat waves-effect grey-text">Batal</a>
+        <button type="button" id="btnSimpanKategori" class="btn waves-effect waves-light cyan">
+            <i class="mdi-content-save left"></i> Simpan
+        </button>
+    </div>
+</div>
+@endallow

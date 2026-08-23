@@ -2,9 +2,11 @@
 <script type="text/javascript">
 $(function () {
 
-    var KATEGORI = @json($kategoriOptions);
-    var BULAN    = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-    var nf       = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+    var KATEGORI       = @json($kategoriOptions);
+    var CSRF           = '{{ csrf_token() }}';
+    var QUICK_ADD_URL  = '{{ route('keuangan.kategori.quick-add') }}';
+    var BULAN          = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    var nf             = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
 
     var $jumlah        = $('#jumlah');
     var $jumlahDisplay = $('#jumlahDisplay');
@@ -40,11 +42,90 @@ $(function () {
             var sel = (masihAda && nama === terpilih) ? ' selected' : '';
             html += '<option value="' + $('<div>').text(nama).html() + '"' + sel + '>' + $('<div>').text(nama).html() + '</option>';
         });
+        if (hasOtherOpt) {
+            html += '<option value="__OTHER__">+ Tambah kategori baru\u2026</option>';
+        }
 
         $kategori.html(html);
     }
 
-    $kategori.on('change', render);
+    var $prevKategori  = '';  // Nilai sebelum user memilih __OTHER__
+    var hasOtherOpt   = $kategori.find('option[value="__OTHER__"]').length > 0;
+
+    $kategori.on('change', function () {
+        if ($kategori.val() === '__OTHER__') {
+            bukaModalKategori();
+        } else {
+            render();
+        }
+    });
+
+    /* ---------- Modal tambah kategori baru ---------- */
+    function bukaModalKategori() {
+        var jenis = jenisTerpilih();
+        $('#inputKategoriBaru').val('');
+        $('#modalKategoriError').hide().text('');
+        $('#labelKategoriJenis').text(jenis === 'masuk' ? 'Kas Masuk' : 'Kas Keluar');
+        $('#modalKategoriBaru').openModal({
+            dismissible: false,
+            complete: function () {
+                // Jika ditutup tanpa menyimpan, kembalikan ke pilihan sebelumnya
+                if ($kategori.val() === '__OTHER__') {
+                    $kategori.val($prevKategori);
+                    render();
+                }
+            }
+        });
+        setTimeout(function () { $('#inputKategoriBaru').focus(); }, 300);
+    }
+
+    $('#btnSimpanKategori').on('click', function () {
+        var nama  = $('#inputKategoriBaru').val().trim();
+        var jenis = jenisTerpilih();
+
+        if (!nama) {
+            $('#modalKategoriError').text('Nama kategori tidak boleh kosong.').show();
+            return;
+        }
+
+        var $btn = $(this).prop('disabled', true).text('Menyimpan…');
+
+        $.ajax({
+            url    : QUICK_ADD_URL,
+            method : 'POST',
+            data   : { _token: CSRF, nama: nama, jenis: jenis },
+            success: function (res) {
+                // Tambahkan ke daftar lokal
+                if (!KATEGORI[res.jenis]) { KATEGORI[res.jenis] = []; }
+                if (KATEGORI[res.jenis].indexOf(res.nama) === -1) {
+                    KATEGORI[res.jenis].push(res.nama);
+                }
+                // Rebuild dropdown lalu pilih kategori baru
+                isiKategori(jenis, res.nama);
+                render();
+                $('#modalKategoriBaru').closeModal();
+            },
+            error  : function (xhr) {
+                var msg = (xhr.responseJSON && xhr.responseJSON.message)
+                    ? xhr.responseJSON.message
+                    : 'Gagal menyimpan kategori. Coba lagi.';
+                $('#modalKategoriError').text(msg).show();
+            },
+            complete: function () {
+                $btn.prop('disabled', false).html('<i class="mdi-content-save left"></i> Simpan');
+            }
+        });
+    });
+
+    // Enter di input = klik simpan
+    $('#inputKategoriBaru').on('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); $('#btnSimpanKategori').trigger('click'); }
+    });
+
+    // Simpan nilai sebelum user berinteraksi dengan select
+    $kategori.on('mousedown focus', function () {
+        if ($kategori.val() !== '__OTHER__') { $prevKategori = $kategori.val(); }
+    });
 
     /* ---------- Nominal ---------- */
     $jumlahDisplay.on('input', function () {
@@ -104,7 +185,8 @@ $(function () {
             .removeClass('in out').addClass(masuk ? 'in' : 'out')
             .text((angka ? (masuk ? '+ ' : '− ') : '') + 'Rp ' + nf.format(angka));
 
-        $('#previewKategori').text($kategori.val() || 'Tanpa kategori');
+        var katVal = $kategori.val();
+        $('#previewKategori').text((katVal && katVal !== '__OTHER__') ? katVal : 'Tanpa kategori');
 
         var tanggal = $('#tanggal').val();
         if (tanggal) {
