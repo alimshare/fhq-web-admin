@@ -308,57 +308,23 @@
                     </div>
                 </div>
 
-                {{-- ============ Grafik ============ --}}
-                <div class="row">
-                    <div class="col s12 l8">
-                        <div class="card fin-card">
-                            <div class="card-content">
-                                <p class="fin-section-title"><i class="mdi-editor-insert-chart"></i> Tren Arus Kas Bulanan</p>
-                                @if(count($trend['labels']))
-                                    <div class="chart-container" style="height: 280px;">
-                                        <canvas id="trendKasChart"></canvas>
-                                    </div>
-                                    <p class="fin-muted" style="margin-top: 10px;">Maksimal 12 bulan terakhir dalam rentang filter. Filter jenis tidak diterapkan agar masuk &amp; keluar tetap sebanding.</p>
-                                @else
-                                    <p class="fin-muted" style="padding: 40px 0; text-align: center;">Belum ada data untuk digambarkan.</p>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                    <div class="col s12 l4">
-                        <div class="card fin-card">
-                            <div class="card-content">
-                                <p class="fin-section-title">
-                                    <i class="mdi-action-assessment"></i>
-                                    Komposisi Kas {{ $breakdown['jenis'] === 'masuk' ? 'Masuk' : 'Keluar' }}
-                                </p>
-                                @if(count($breakdown['labels']))
-                                    <div class="chart-container" style="height: 280px;">
-                                        <canvas id="kategoriChart"></canvas>
-                                    </div>
-                                @else
-                                    <p class="fin-muted" style="padding: 40px 0; text-align: center;">Belum ada data kategori.</p>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
                 {{-- ============ Filter ============ --}}
                 <div class="row">
                     <div class="col s12">
                         <div class="card fin-card fin-filter">
                             <div class="card-content">
-                                <p class="fin-section-title"><i class="mdi-content-filter-list"></i> Filter</p>
+                                <div class="fin-section-title">
+                                    
 
-                                {{-- Preset periode --}}
-                                <div class="preset-row">
-                                    <a href="{{ route('keuangan.index', $baseParams) }}"
-                                       class="fin-preset {{ !$filters['start_date'] && !$filters['end_date'] ? 'is-active' : '' }}">Semua Waktu</a>
-                                    @foreach($presets as $key => $label)
-                                    <a href="{{ route('keuangan.index', array_merge($baseParams, ['preset' => $key])) }}"
-                                       class="fin-preset {{ $filters['preset'] === $key ? 'is-active' : '' }}">{{ $label }}</a>
-                                    @endforeach
+                                    {{-- Preset periode --}}
+                                    <div class="preset-row" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;">
+                                        <a href="{{ route('keuangan.index', $baseParams) }}"
+                                        class="fin-preset {{ !$filters['start_date'] && !$filters['end_date'] ? 'is-active' : '' }}">Semua Waktu</a>
+                                        @foreach($presets as $key => $label)
+                                        <a href="{{ route('keuangan.index', array_merge($baseParams, ['preset' => $key])) }}"
+                                        class="fin-preset {{ $filters['preset'] === $key ? 'is-active' : '' }}">{{ $label }}</a>
+                                        @endforeach
+                                    </div>
                                 </div>
 
                                 <form id="finFilterForm" action="{{ route('keuangan.index') }}" method="GET">
@@ -367,7 +333,7 @@
                                     <div class="row" style="margin-bottom: 0;">
                                         <div class="input-field col s12 m4">
                                             <label class="fin-field-label" for="q">Cari</label>
-                                            <input type="search" id="q" name="q" value="{{ $filters['q'] }}" placeholder="Kategori atau keterangan…">
+                                            <input type="text" id="q" name="q" value="{{ $filters['q'] }}" placeholder="Kategori atau keterangan…" style="height: 2.4rem;">
                                         </div>
                                         <div class="input-field col s12 m2">
                                             <label class="fin-field-label">Jenis</label>
@@ -395,10 +361,10 @@
                                             <input type="date" id="end_date" name="end_date" value="{{ $filters['end_date'] }}" class="fin-date-input">
                                         </div>
                                     </div>
-                                    <div class="row" style="margin-bottom: 0;">
+                                    <div class="row" style="margin-top: 1em;">
                                         <div class="col s12">
-                                            <button type="submit" class="btn waves-effect waves-light cyan">
-                                                <i class="mdi-action-search left"></i> Terapkan
+                                            <button type="submit" class="btn waves-effect waves-light cyan" >
+                                                <i class="mdi-action-search left"></i> Cari
                                             </button>
                                             <a href="{{ route('keuangan.index') }}" class="btn-flat waves-effect grey-text">Reset</a>
                                         </div>
@@ -561,6 +527,45 @@
                         </div>
                     </div>
                 </div>
+
+
+
+                {{-- ============ Grafik ============ --}}
+                {{-- <div class="row">
+                    <div class="col s12 l8">
+                        <div class="card fin-card">
+                            <div class="card-content">
+                                <p class="fin-section-title"><i class="mdi-editor-insert-chart"></i> Tren Arus Kas Bulanan</p>
+                                @if(count($trend['labels']))
+                                    <div class="chart-container" style="height: 280px;">
+                                        <canvas id="trendKasChart"></canvas>
+                                    </div>
+                                    <p class="fin-muted" style="margin-top: 10px;">Maksimal 12 bulan terakhir dalam rentang filter. Filter jenis tidak diterapkan agar masuk &amp; keluar tetap sebanding.</p>
+                                @else
+                                    <p class="fin-muted" style="padding: 40px 0; text-align: center;">Belum ada data untuk digambarkan.</p>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col s12 l4">
+                        <div class="card fin-card">
+                            <div class="card-content">
+                                <p class="fin-section-title">
+                                    <i class="mdi-action-assessment"></i>
+                                    Komposisi Kas {{ $breakdown['jenis'] === 'masuk' ? 'Masuk' : 'Keluar' }}
+                                </p>
+                                @if(count($breakdown['labels']))
+                                    <div class="chart-container" style="height: 280px;">
+                                        <canvas id="kategoriChart"></canvas>
+                                    </div>
+                                @else
+                                    <p class="fin-muted" style="padding: 40px 0; text-align: center;">Belum ada data kategori.</p>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                </div> --}}
+
             </div>
         </div>
 

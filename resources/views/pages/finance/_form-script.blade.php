@@ -9,7 +9,6 @@ $(function () {
     var $jumlah        = $('#jumlah');
     var $jumlahDisplay = $('#jumlahDisplay');
     var $kategori      = $('#kategori');
-    var $kategoriBaru  = $('#kategoriBaru');
 
     /* ---------- Jenis ---------- */
     function jenisTerpilih() {
@@ -27,11 +26,10 @@ $(function () {
     function isiKategori(jenis, pilihan) {
         var terpilih = pilihan !== null && pilihan !== undefined ? pilihan : $kategori.val();
         var daftar   = (KATEGORI[jenis] || []).slice();
-        var manual   = $kategoriBaru.val();
 
         // Kategori tersimpan yang tidak ada di daftar jenis ini tetap ditawarkan,
         // supaya nilai lama tidak hilang diam-diam saat mengedit transaksi.
-        if (terpilih && terpilih !== '__baru__' && daftar.indexOf(terpilih) === -1) {
+        if (terpilih && daftar.indexOf(terpilih) === -1) {
             daftar.push(terpilih);
         }
 
@@ -42,26 +40,11 @@ $(function () {
             var sel = (masihAda && nama === terpilih) ? ' selected' : '';
             html += '<option value="' + $('<div>').text(nama).html() + '"' + sel + '>' + $('<div>').text(nama).html() + '</option>';
         });
-        html += '<option value="__baru__"' + (terpilih === '__baru__' ? ' selected' : '') + '>+ Kategori baru…</option>';
 
         $kategori.html(html);
-        if (terpilih === '__baru__') {
-            $kategoriBaru.val(manual);
-        }
-        toggleKategoriBaru();
     }
 
-    function toggleKategoriBaru() {
-        var baru = $kategori.val() === '__baru__';
-        $('#kategoriBaruWrap').toggle(baru);
-        if (baru) { $kategoriBaru.focus(); }
-    }
-
-    $kategori.on('change', function () {
-        toggleKategoriBaru();
-        render();
-    });
-    $kategoriBaru.on('input', render);
+    $kategori.on('change', render);
 
     /* ---------- Nominal ---------- */
     $jumlahDisplay.on('input', function () {
@@ -121,9 +104,7 @@ $(function () {
             .removeClass('in out').addClass(masuk ? 'in' : 'out')
             .text((angka ? (masuk ? '+ ' : '− ') : '') + 'Rp ' + nf.format(angka));
 
-        var kategori = $kategori.val();
-        if (kategori === '__baru__') { kategori = $kategoriBaru.val(); }
-        $('#previewKategori').text(kategori || 'Tanpa kategori');
+        $('#previewKategori').text($kategori.val() || 'Tanpa kategori');
 
         var tanggal = $('#tanggal').val();
         if (tanggal) {

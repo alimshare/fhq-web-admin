@@ -378,11 +378,6 @@ class FinanceController extends Controller
 
     private function validateData(Request $request)
     {
-        // Dropdown kategori mengirim "__baru__" ketika user mengetik kategori sendiri.
-        if ($request->kategori === '__baru__') {
-            $request->merge(['kategori' => trim((string) $request->kategori_baru) ?: null]);
-        }
-
         return $request->validate([
             'tanggal'    => 'required|date',
             'jenis'      => 'required|in:masuk,keluar',

@@ -13,6 +13,7 @@
 
 use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\TransactionKategoriController;
 use App\Http\Controllers\HalaqohController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -184,6 +185,16 @@ Route::group(['middleware' => []], function () {
 			Route::get('{id}/edit', 	[FinanceController::class, 'edit'])->name('edit')->middleware(['permission:edit-keuangan']);
 			Route::put('{id}', 			[FinanceController::class, 'update'])->name('update')->middleware(['permission:edit-keuangan']);
 			Route::delete('{id}', 		[FinanceController::class, 'destroy'])->name('destroy')->middleware(['permission:delete-keuangan']);
+
+			// Manage Kategori
+			Route::prefix('kategori')->name('kategori.')->group(function () {
+				Route::get('',        [TransactionKategoriController::class, 'index'])->name('index')->middleware(['permission:list-keuangan-kategori']);
+				Route::get('add',     [TransactionKategoriController::class, 'create'])->name('create')->middleware(['permission:add-keuangan-kategori']);
+				Route::post('add',    [TransactionKategoriController::class, 'store'])->name('store')->middleware(['permission:add-keuangan-kategori']);
+				Route::get('{id}/edit', [TransactionKategoriController::class, 'edit'])->name('edit')->middleware(['permission:edit-keuangan-kategori']);
+				Route::put('{id}',    [TransactionKategoriController::class, 'update'])->name('update')->middleware(['permission:edit-keuangan-kategori']);
+				Route::delete('{id}', [TransactionKategoriController::class, 'destroy'])->name('destroy')->middleware(['permission:delete-keuangan-kategori']);
+			});
 		});
 	}
 

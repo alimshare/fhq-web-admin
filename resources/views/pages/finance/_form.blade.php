@@ -8,9 +8,6 @@
     $jumlahRaw  = old('jumlah', $trx->jumlah ?? '');
     $jumlahView = $jumlahRaw !== '' && $jumlahRaw !== null ? number_format((float) $jumlahRaw, 0, ',', '.') : '';
     $kategoriAktif = old('kategori', $trx->kategori ?? '');
-    // Kategori yang tidak ada di daftar manapun berarti hasil input manual sebelumnya.
-    $semuaKategori = array_merge($kategoriOptions['masuk'], $kategoriOptions['keluar']);
-    $kategoriBaru  = $kategoriAktif !== '' && !in_array($kategoriAktif, $semuaKategori, true);
     $isImage    = $trx && $trx->attachment
         && \Illuminate\Support\Str::endsWith(strtolower($trx->attachment), ['.jpg', '.jpeg', '.png']);
 @endphp
@@ -97,15 +94,8 @@
                                         @endforeach
                                     </optgroup>
                                 @endforeach
-                                <option value="__baru__" {{ $kategoriBaru ? 'selected' : '' }}>+ Kategori baru…</option>
                             </select>
                             <span class="fin-hint">Pilih kategori yang sudah ada agar laporan tetap rapi.</span>
-
-                            <div id="kategoriBaruWrap" style="margin-top: 12px; {{ $kategoriBaru ? '' : 'display: none;' }}">
-                                <input type="text" name="kategori_baru" id="kategoriBaru" class="fin-input"
-                                       maxlength="255" placeholder="Nama kategori baru"
-                                       value="{{ $kategoriBaru ? $kategoriAktif : '' }}">
-                            </div>
                             @error('kategori') <span class="fin-error">{{ $message }}</span> @enderror
                         </div>
                     </div>

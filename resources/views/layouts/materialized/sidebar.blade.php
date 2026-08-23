@@ -110,6 +110,9 @@
                                 @allow('add-keuangan')
                                 <li><a href="{{ route('keuangan.create') }}">Tambah Transaksi</a></li>
                                 @endallow
+                                @allow('list-keuangan-kategori')
+                                <li><a href="{{ route('keuangan.kategori.index') }}">Kelola Kategori</a></li>
+                                @endallow
                             </ul>
                         </div>
                     </li>

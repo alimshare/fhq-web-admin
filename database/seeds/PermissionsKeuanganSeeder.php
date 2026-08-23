@@ -17,10 +17,14 @@ class PermissionsKeuanganSeeder extends Seeder
     public function run()
     {
         $permissions = [
-            ['name' => 'Daftar Keuangan',     'slug' => 'list-keuangan',   'category' => 'keuangan', 'sequance' => 0],
-            ['name' => 'Tambah Transaksi',    'slug' => 'add-keuangan',    'category' => 'keuangan', 'sequance' => 0],
-            ['name' => 'Ubah Transaksi',      'slug' => 'edit-keuangan',   'category' => 'keuangan', 'sequance' => 0],
-            ['name' => 'Hapus Transaksi',     'slug' => 'delete-keuangan', 'category' => 'keuangan', 'sequance' => 0],
+            ['name' => 'Daftar Keuangan',         'slug' => 'list-keuangan',            'category' => 'keuangan', 'sequance' => 0],
+            ['name' => 'Tambah Transaksi',        'slug' => 'add-keuangan',             'category' => 'keuangan', 'sequance' => 0],
+            ['name' => 'Ubah Transaksi',          'slug' => 'edit-keuangan',            'category' => 'keuangan', 'sequance' => 0],
+            ['name' => 'Hapus Transaksi',         'slug' => 'delete-keuangan',          'category' => 'keuangan', 'sequance' => 0],
+            ['name' => 'Daftar Kategori',         'slug' => 'list-keuangan-kategori',   'category' => 'keuangan', 'sequance' => 0],
+            ['name' => 'Tambah Kategori',         'slug' => 'add-keuangan-kategori',    'category' => 'keuangan', 'sequance' => 0],
+            ['name' => 'Ubah Kategori',           'slug' => 'edit-keuangan-kategori',   'category' => 'keuangan', 'sequance' => 0],
+            ['name' => 'Hapus Kategori',          'slug' => 'delete-keuangan-kategori', 'category' => 'keuangan', 'sequance' => 0],
         ];
 
         $admin = Role::where('slug', 'admin')->first();
