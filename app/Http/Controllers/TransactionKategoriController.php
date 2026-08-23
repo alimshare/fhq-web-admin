@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Model\Transaction;
 use App\Model\TransactionKategori;
 use Illuminate\Http\Request;
 
@@ -12,7 +13,15 @@ class TransactionKategoriController extends Controller
         $masuk  = TransactionKategori::where('jenis', 'masuk')->orderBy('urutan')->orderBy('nama')->get();
         $keluar = TransactionKategori::where('jenis', 'keluar')->orderBy('urutan')->orderBy('nama')->get();
 
-        return view('pages.finance.kategori.index', compact('masuk', 'keluar'));
+        // Set of "jenis|nama" that are already referenced in transactions.
+        $usedSet = Transaction::whereNotNull('kategori')
+            ->selectRaw("CONCAT(jenis, '|', kategori) as kat_key")
+            ->distinct()
+            ->pluck('kat_key')
+            ->flip()
+            ->all();
+
+        return view('pages.finance.kategori.index', compact('masuk', 'keluar', 'usedSet'));
     }
 
     public function create()
@@ -78,7 +87,18 @@ class TransactionKategoriController extends Controller
 
     public function destroy($id)
     {
-        TransactionKategori::findOrFail($id)->delete();
+        $kategori = TransactionKategori::findOrFail($id);
+
+        $inUse = Transaction::where('kategori', $kategori->nama)
+            ->where('jenis', $kategori->jenis)
+            ->exists();
+
+        if ($inUse) {
+            return redirect()->route('keuangan.kategori.index')
+                ->with('error', 'Kategori "' . $kategori->nama . '" tidak dapat dihapus karena sudah digunakan pada transaksi.');
+        }
+
+        $kategori->delete();
 
         return redirect()->route('keuangan.kategori.index')->with('success', 'Kategori berhasil dihapus.');
     }

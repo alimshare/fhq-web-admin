@@ -19,6 +19,16 @@
 </div>
 @endif
 
+@if(session('error'))
+<div class="row">
+    <div class="col s12">
+        <div class="card-panel red lighten-5 red-text text-darken-3" style="border-left:4px solid #e53935;border-radius:4px;padding:14px 16px;">
+            {{ session('error') }}
+        </div>
+    </div>
+</div>
+@endif
+
 <div class="row">
     {{-- Kas Masuk --}}
     <div class="col s12 m6">
@@ -49,8 +59,14 @@
                     </thead>
                     <tbody>
                         @foreach($masuk as $item)
+                        @php $inUse = isset($usedSet['masuk|' . $item->nama]); @endphp
                         <tr>
-                            <td>{{ $item->nama }}</td>
+                            <td>
+                                {{ $item->nama }}
+                                @if($inUse)
+                                    <span style="font-size:.7rem;color:#90a4ae;margin-left:6px;">· digunakan</span>
+                                @endif
+                            </td>
                             <td style="text-align:center;">{{ $item->urutan }}</td>
                             <td style="text-align:right;white-space:nowrap;">
                                 @allow('edit-keuangan-kategori')
@@ -59,6 +75,13 @@
                                 </a>
                                 @endallow
                                 @allow('delete-keuangan-kategori')
+                                @if($inUse)
+                                    <button type="button" class="btn-flat btn-small" disabled
+                                            title="Tidak bisa dihapus — sudah digunakan pada transaksi"
+                                            style="cursor:not-allowed;">
+                                        <i class="mdi-action-delete" style="color:#cfd8dc;"></i>
+                                    </button>
+                                @else
                                 <form action="{{ route('keuangan.kategori.destroy', $item->id) }}" method="POST" style="display:inline;"
                                       onsubmit="return confirm('Hapus kategori {{ addslashes($item->nama) }}?')">
                                     @csrf @method('DELETE')
@@ -66,6 +89,7 @@
                                         <i class="mdi-action-delete red-text"></i>
                                     </button>
                                 </form>
+                                @endif
                                 @endallow
                             </td>
                         </tr>
@@ -106,8 +130,14 @@
                     </thead>
                     <tbody>
                         @foreach($keluar as $item)
+                        @php $inUse = isset($usedSet['keluar|' . $item->nama]); @endphp
                         <tr>
-                            <td>{{ $item->nama }}</td>
+                            <td>
+                                {{ $item->nama }}
+                                @if($inUse)
+                                    <span style="font-size:.7rem;color:#90a4ae;margin-left:6px;">· digunakan</span>
+                                @endif
+                            </td>
                             <td style="text-align:center;">{{ $item->urutan }}</td>
                             <td style="text-align:right;white-space:nowrap;">
                                 @allow('edit-keuangan-kategori')
@@ -116,6 +146,13 @@
                                 </a>
                                 @endallow
                                 @allow('delete-keuangan-kategori')
+                                @if($inUse)
+                                    <button type="button" class="btn-flat btn-small" disabled
+                                            title="Tidak bisa dihapus — sudah digunakan pada transaksi"
+                                            style="cursor:not-allowed;">
+                                        <i class="mdi-action-delete" style="color:#cfd8dc;"></i>
+                                    </button>
+                                @else
                                 <form action="{{ route('keuangan.kategori.destroy', $item->id) }}" method="POST" style="display:inline;"
                                       onsubmit="return confirm('Hapus kategori {{ addslashes($item->nama) }}?')">
                                     @csrf @method('DELETE')
@@ -123,6 +160,7 @@
                                         <i class="mdi-action-delete red-text"></i>
                                     </button>
                                 </form>
+                                @endif
                                 @endallow
                             </td>
                         </tr>
