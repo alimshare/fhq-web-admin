@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exports\TransactionExport;
 use App\Model\Transaction;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -16,19 +17,54 @@ class FinanceController extends Controller
     const ATTACHMENT_DIR = 'transactions';
 
     /**
-     * Daftar transaksi kas masuk & keluar beserta ringkasan saldo.
+     * Jumlah transaksi per halaman.
+     */
+    const PER_PAGE = 25;
+
+    /**
+     * Preset rentang tanggal yang tersedia di filter bar.
+     */
+    const PRESETS = [
+        'bulan-ini'   => 'Bulan Ini',
+        'bulan-lalu'  => 'Bulan Lalu',
+        '30-hari'     => '30 Hari Terakhir',
+        'kuartal-ini' => 'Kuartal Ini',
+        'tahun-ini'   => 'Tahun Ini',
+    ];
+
+    /**
+     * Daftar transaksi kas masuk & keluar beserta ringkasan saldo dan grafik.
      */
     public function index(Request $request)
     {
-        $query = $this->filteredQuery($request);
+        $filters = $this->resolveFilters($request);
+        $query   = $this->filteredQuery($filters);
 
-        $transactions = $query->orderBy('tanggal', 'desc')->orderBy('id', 'desc')->get();
-
-        $totalMasuk  = (clone $query)->where('jenis', Transaction::JENIS_MASUK)->sum('jumlah');
-        $totalKeluar = (clone $query)->where('jenis', Transaction::JENIS_KELUAR)->sum('jumlah');
+        // Ringkasan dihitung atas seluruh hasil filter, bukan hanya halaman aktif.
+        $totalMasuk  = (clone $query)->masuk()->sum('jumlah');
+        $totalKeluar = (clone $query)->keluar()->sum('jumlah');
         $saldo       = $totalMasuk - $totalKeluar;
+        $totalRow    = (clone $query)->count();
 
-        return view('pages.finance.index', compact('transactions', 'totalMasuk', 'totalKeluar', 'saldo'));
+        $transactions = (clone $query)
+            ->orderBy('tanggal', 'desc')
+            ->orderBy('id', 'desc')
+            ->paginate(self::PER_PAGE)
+            ->appends($request->query());
+
+        return view('pages.finance.index', [
+            'transactions'   => $transactions,
+            'totalMasuk'     => $totalMasuk,
+            'totalKeluar'    => $totalKeluar,
+            'saldo'          => $saldo,
+            'totalRow'       => $totalRow,
+            'filters'        => $filters,
+            'presets'        => self::PRESETS,
+            'kategoriList'   => $this->kategoriFlat(),
+            'trend'          => $this->trendData($filters),
+            'breakdown'      => $this->breakdownData($filters),
+            'activeFilters'  => $this->activeFilterChips($filters),
+        ]);
     }
 
     /**
@@ -36,10 +72,17 @@ class FinanceController extends Controller
      */
     public function export(Request $request)
     {
+        $filters  = $this->resolveFilters($request);
         $filename = 'keuangan-' . date('Ymd_His') . '.xlsx';
 
         return (new TransactionExport)
-            ->filter($request->jenis, $request->start_date, $request->end_date)
+            ->filter(
+                $filters['jenis'],
+                $filters['start_date'],
+                $filters['end_date'],
+                $filters['kategori'],
+                $filters['q']
+            )
             ->download($filename);
     }
 
@@ -48,7 +91,9 @@ class FinanceController extends Controller
      */
     public function create()
     {
-        return view('pages.finance.create');
+        return view('pages.finance.create', [
+            'kategoriOptions' => Transaction::kategoriOptions(),
+        ]);
     }
 
     /**
@@ -74,7 +119,11 @@ class FinanceController extends Controller
     public function edit($id)
     {
         $transaction = Transaction::findOrFail($id);
-        return view('pages.finance.edit', compact('transaction'));
+
+        return view('pages.finance.edit', [
+            'transaction'     => $transaction,
+            'kategoriOptions' => Transaction::kategoriOptions(),
+        ]);
     }
 
     /**
@@ -89,6 +138,9 @@ class FinanceController extends Controller
             // Ganti lampiran lama bila ada.
             $this->deleteAttachment($transaction);
             $data['attachment'] = $request->file('attachment')->store(self::ATTACHMENT_DIR, 'public');
+        } elseif ($request->boolean('remove_attachment')) {
+            $this->deleteAttachment($transaction);
+            $data['attachment'] = null;
         }
 
         $transaction->update($data);
@@ -109,23 +161,212 @@ class FinanceController extends Controller
     }
 
     /**
-     * Bangun query daftar transaksi sesuai filter request.
+     * Normalisasi seluruh nilai filter dari request, termasuk menerjemahkan
+     * preset rentang tanggal menjadi start_date / end_date konkret.
      */
-    private function filteredQuery(Request $request)
+    private function resolveFilters(Request $request)
+    {
+        $jenis = in_array($request->jenis, [Transaction::JENIS_MASUK, Transaction::JENIS_KELUAR], true)
+            ? $request->jenis
+            : null;
+
+        $preset    = array_key_exists($request->preset, self::PRESETS) ? $request->preset : null;
+        $startDate = $request->filled('start_date') ? $request->start_date : null;
+        $endDate   = $request->filled('end_date') ? $request->end_date : null;
+
+        // Preset selalu menang atas input tanggal manual.
+        if ($preset) {
+            list($startDate, $endDate) = $this->presetRange($preset);
+        }
+
+        return [
+            'q'          => $request->filled('q') ? trim($request->q) : null,
+            'jenis'      => $jenis,
+            'kategori'   => $request->filled('kategori') ? $request->kategori : null,
+            'preset'     => $preset,
+            'start_date' => $startDate,
+            'end_date'   => $endDate,
+        ];
+    }
+
+    /**
+     * Terjemahkan preset menjadi [start_date, end_date] format Y-m-d.
+     */
+    private function presetRange($preset)
+    {
+        $now = Carbon::now();
+
+        switch ($preset) {
+            case 'bulan-ini':
+                return [$now->copy()->startOfMonth()->toDateString(), $now->copy()->endOfMonth()->toDateString()];
+            case 'bulan-lalu':
+                $lalu = $now->copy()->subMonthNoOverflow();
+                return [$lalu->copy()->startOfMonth()->toDateString(), $lalu->copy()->endOfMonth()->toDateString()];
+            case '30-hari':
+                return [$now->copy()->subDays(29)->toDateString(), $now->copy()->toDateString()];
+            case 'kuartal-ini':
+                return [$now->copy()->firstOfQuarter()->toDateString(), $now->copy()->lastOfQuarter()->toDateString()];
+            case 'tahun-ini':
+                return [$now->copy()->startOfYear()->toDateString(), $now->copy()->endOfYear()->toDateString()];
+        }
+
+        return [null, null];
+    }
+
+    /**
+     * Bangun query daftar transaksi sesuai filter yang sudah dinormalisasi.
+     *
+     * @param array $filters
+     * @param bool  $withJenis  false untuk mengabaikan filter jenis (dipakai grafik tren).
+     */
+    private function filteredQuery(array $filters, $withJenis = true)
     {
         $query = Transaction::query();
 
-        if (in_array($request->jenis, [Transaction::JENIS_MASUK, Transaction::JENIS_KELUAR])) {
-            $query->where('jenis', $request->jenis);
+        if ($withJenis && $filters['jenis']) {
+            $query->where('jenis', $filters['jenis']);
         }
-        if ($request->filled('start_date')) {
-            $query->whereDate('tanggal', '>=', $request->start_date);
+        if ($filters['kategori']) {
+            $query->where('kategori', $filters['kategori']);
         }
-        if ($request->filled('end_date')) {
-            $query->whereDate('tanggal', '<=', $request->end_date);
+        if ($filters['start_date']) {
+            $query->whereDate('tanggal', '>=', $filters['start_date']);
+        }
+        if ($filters['end_date']) {
+            $query->whereDate('tanggal', '<=', $filters['end_date']);
+        }
+        if ($filters['q']) {
+            $keyword = '%' . $filters['q'] . '%';
+            $query->where(function ($sub) use ($keyword) {
+                $sub->where('kategori', 'like', $keyword)
+                    ->orWhere('keterangan', 'like', $keyword);
+            });
         }
 
         return $query;
+    }
+
+    /**
+     * Data grafik tren bulanan (maks 12 bulan terakhir dalam rentang filter).
+     * Filter jenis sengaja diabaikan agar batang masuk & keluar tetap sepasang.
+     */
+    private function trendData(array $filters)
+    {
+        $rows = $this->filteredQuery($filters, false)
+            ->selectRaw("DATE_FORMAT(tanggal, '%Y-%m') as bulan")
+            ->selectRaw("SUM(CASE WHEN jenis = ? THEN jumlah ELSE 0 END) as masuk", [Transaction::JENIS_MASUK])
+            ->selectRaw("SUM(CASE WHEN jenis = ? THEN jumlah ELSE 0 END) as keluar", [Transaction::JENIS_KELUAR])
+            ->groupBy('bulan')
+            ->orderBy('bulan', 'asc')
+            ->get()
+            ->slice(-12)
+            ->values();
+
+        return [
+            'labels' => $rows->map(function ($row) {
+                return Carbon::createFromFormat('Y-m-d', $row->bulan . '-01')->format('M Y');
+            })->all(),
+            'masuk'  => $rows->map(function ($row) {
+                return (float) $row->masuk;
+            })->all(),
+            'keluar' => $rows->map(function ($row) {
+                return (float) $row->keluar;
+            })->all(),
+        ];
+    }
+
+    /**
+     * Komposisi kategori (top 6 + Lainnya) untuk jenis yang sedang difilter.
+     * Tanpa filter jenis, yang ditampilkan adalah komposisi kas keluar.
+     */
+    private function breakdownData(array $filters)
+    {
+        $jenis = $filters['jenis'] ?: Transaction::JENIS_KELUAR;
+
+        $rows = $this->filteredQuery($filters, false)
+            ->where('jenis', $jenis)
+            ->selectRaw("COALESCE(NULLIF(kategori, ''), 'Tanpa Kategori') as nama")
+            ->selectRaw('SUM(jumlah) as total')
+            ->groupBy('nama')
+            ->orderByDesc('total')
+            ->get();
+
+        $utama   = $rows->take(6);
+        $sisanya = $rows->slice(6);
+
+        $labels = $utama->pluck('nama')->all();
+        $values = $utama->map(function ($row) {
+            return (float) $row->total;
+        })->all();
+
+        if ($sisanya->count()) {
+            $labels[] = 'Lainnya (' . $sisanya->count() . ')';
+            $values[] = (float) $sisanya->sum('total');
+        }
+
+        return [
+            'jenis'  => $jenis,
+            'labels' => $labels,
+            'values' => $values,
+        ];
+    }
+
+    /**
+     * Daftar kategori unik lintas jenis, untuk dropdown filter di halaman index.
+     */
+    private function kategoriFlat()
+    {
+        $options = Transaction::kategoriOptions();
+        $flat    = array_unique(array_merge($options[Transaction::JENIS_MASUK], $options[Transaction::JENIS_KELUAR]));
+        sort($flat, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return $flat;
+    }
+
+    /**
+     * Ringkasan filter aktif untuk ditampilkan sebagai chip yang bisa dilepas.
+     * Tiap chip membawa querystring "tanpa dirinya sendiri".
+     */
+    private function activeFilterChips(array $filters)
+    {
+        $chips = [];
+
+        $tanpa = function ($keys) use ($filters) {
+            $sisa = array_diff_key($filters, array_flip((array) $keys));
+            return array_filter($sisa, function ($value) {
+                return $value !== null && $value !== '';
+            });
+        };
+
+        if ($filters['q']) {
+            $chips[] = ['label' => 'Cari: "' . $filters['q'] . '"', 'url' => route('keuangan.index', $tanpa('q'))];
+        }
+        if ($filters['jenis']) {
+            $chips[] = [
+                'label' => 'Jenis: ' . ($filters['jenis'] === Transaction::JENIS_MASUK ? 'Kas Masuk' : 'Kas Keluar'),
+                'url'   => route('keuangan.index', $tanpa('jenis')),
+            ];
+        }
+        if ($filters['kategori']) {
+            $chips[] = ['label' => 'Kategori: ' . $filters['kategori'], 'url' => route('keuangan.index', $tanpa('kategori'))];
+        }
+        if ($filters['start_date'] || $filters['end_date']) {
+            $label = $filters['preset']
+                ? self::PRESETS[$filters['preset']]
+                : trim($this->tanggalPendek($filters['start_date']) . ' – ' . $this->tanggalPendek($filters['end_date']), ' –');
+
+            $chips[] = [
+                'label' => 'Periode: ' . $label,
+                'url'   => route('keuangan.index', $tanpa(['preset', 'start_date', 'end_date'])),
+            ];
+        }
+
+        return $chips;
+    }
+
+    private function tanggalPendek($date)
+    {
+        return $date ? Carbon::parse($date)->format('d M Y') : '';
     }
 
     private function deleteAttachment(Transaction $transaction)
@@ -137,6 +378,11 @@ class FinanceController extends Controller
 
     private function validateData(Request $request)
     {
+        // Dropdown kategori mengirim "__baru__" ketika user mengetik kategori sendiri.
+        if ($request->kategori === '__baru__') {
+            $request->merge(['kategori' => trim((string) $request->kategori_baru) ?: null]);
+        }
+
         return $request->validate([
             'tanggal'    => 'required|date',
             'jenis'      => 'required|in:masuk,keluar',

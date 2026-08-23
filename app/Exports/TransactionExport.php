@@ -16,12 +16,16 @@ class TransactionExport implements FromQuery, WithTitle, WithHeadings, WithMappi
     private $jenis;
     private $startDate;
     private $endDate;
+    private $kategori;
+    private $keyword;
 
-    public function filter($jenis = null, $startDate = null, $endDate = null)
+    public function filter($jenis = null, $startDate = null, $endDate = null, $kategori = null, $keyword = null)
     {
         $this->jenis     = $jenis;
         $this->startDate = $startDate;
         $this->endDate   = $endDate;
+        $this->kategori  = $kategori;
+        $this->keyword   = $keyword;
         return $this;
     }
 
@@ -37,6 +41,16 @@ class TransactionExport implements FromQuery, WithTitle, WithHeadings, WithMappi
         }
         if (!empty($this->endDate)) {
             $query->whereDate('tanggal', '<=', $this->endDate);
+        }
+        if (!empty($this->kategori)) {
+            $query->where('kategori', $this->kategori);
+        }
+        if (!empty($this->keyword)) {
+            $keyword = '%' . $this->keyword . '%';
+            $query->where(function ($sub) use ($keyword) {
+                $sub->where('kategori', 'like', $keyword)
+                    ->orWhere('keterangan', 'like', $keyword);
+            });
         }
 
         return $query->orderBy('tanggal', 'desc')->orderBy('id', 'desc');
