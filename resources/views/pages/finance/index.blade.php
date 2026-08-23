@@ -224,6 +224,29 @@
         .fin-table-wrap { overflow-x: auto; }
         .fin-table { min-width: 760px; }
     }
+
+    /* ---------- Modal bukti ---------- */
+    #modalBukti .modal-content { padding: 20px 20px 0; }
+    #modalBukti .bukti-img {
+        display: block;
+        max-width: 100%;
+        max-height: 70vh;
+        margin: 0 auto;
+        border-radius: 4px;
+        box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    }
+    #modalBukti .bukti-frame {
+        width: 100%;
+        height: 70vh;
+        border: none;
+        border-radius: 4px;
+    }
+    #modalBukti .bukti-meta {
+        font-size: .8rem;
+        color: #90a4ae;
+        margin: 8px 0 0;
+        text-align: center;
+    }
 </style>
 @endsection
 
@@ -461,10 +484,18 @@
                                                 </td>
                                                 <td>
                                                     @if($trx->attachment)
-                                                        <a href="{{ $trx->attachment_url }}" target="_blank" rel="noopener"
-                                                           class="fin-icon-btn tooltipped" data-position="top" data-tooltip="Lihat bukti transaksi">
+                                                        @php
+                                                            $ext  = strtolower(pathinfo($trx->attachment, PATHINFO_EXTENSION));
+                                                            $mime = in_array($ext, ['jpg','jpeg','png']) ? 'image' : 'pdf';
+                                                        @endphp
+                                                        <button type="button"
+                                                                class="fin-icon-btn tooltipped js-bukti"
+                                                                data-position="top" data-tooltip="Lihat bukti transaksi"
+                                                                data-url="{{ $trx->attachment_url }}"
+                                                                data-mime="{{ $mime }}"
+                                                                data-name="{{ basename($trx->attachment) }}">
                                                             <i class="mdi-editor-attach-file"></i>
-                                                        </a>
+                                                        </button>
                                                     @else
                                                         <span class="fin-note-empty">&mdash;</span>
                                                     @endif
@@ -569,6 +600,22 @@
             </div>
         </div>
 
+        {{-- Modal pratinjau bukti transaksi --}}
+        <div id="modalBukti" class="modal modal-fixed-footer" style="max-width: 860px; width: 90%;">
+            <div class="modal-content">
+                <h5 id="modalBuktiTitle" style="margin-top: 0; font-size: 1rem; color: #37474f;">Bukti Transaksi</h5>
+                <div id="modalBuktiBody"></div>
+                <p id="modalBuktiMeta" class="bukti-meta"></p>
+            </div>
+            <div class="modal-footer">
+                <a href="#!" class="modal-action modal-close btn-flat waves-effect grey-text">Tutup</a>
+                <a id="modalBuktiBuka" href="#!" target="_blank" rel="noopener"
+                   class="btn waves-effect waves-light cyan">
+                    <i class="mdi-action-open-in-new left"></i> Buka di Tab Baru
+                </a>
+            </div>
+        </div>
+
         {{-- Modal konfirmasi hapus (menggantikan window.confirm) --}}
         <div id="modalHapus" class="modal">
             <div class="modal-content">
@@ -596,6 +643,27 @@ $(function () {
     // Mengetik tanggal manual berarti keluar dari preset periode.
     $('.fin-date-input').on('change', function () {
         $('#finPreset').val('');
+    });
+
+    // Pratinjau bukti transaksi
+    $('.js-bukti').on('click', function () {
+        var url  = $(this).data('url');
+        var mime = $(this).data('mime');
+        var name = $(this).data('name');
+
+        var body = mime === 'image'
+            ? '<img src="' + url + '" class="bukti-img" alt="Bukti transaksi">'
+            : '<iframe src="' + url + '" class="bukti-frame"></iframe>';
+
+        $('#modalBuktiBody').html(body);
+        $('#modalBuktiMeta').text(name);
+        $('#modalBuktiBuka').attr('href', url);
+        $('#modalBukti').openModal({ dismissible: true });
+    });
+
+    // Bersihkan konten saat modal ditutup agar tidak ada request latar belakang
+    $('#modalBukti').on('modal-close', function () {
+        $('#modalBuktiBody').html('');
     });
 
     // Konfirmasi hapus lewat modal, bukan window.confirm.
