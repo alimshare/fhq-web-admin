@@ -9,7 +9,7 @@ class TransactionKategori extends Model
 {
     use SoftDeletes;
 
-    protected $table = 'kategori_transaksi';
+    protected $table = 'transaction_cagtegories';
 
     protected $fillable = ['nama', 'jenis', 'urutan'];
 

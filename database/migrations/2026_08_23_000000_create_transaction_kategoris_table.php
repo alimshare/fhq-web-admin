@@ -8,7 +8,7 @@ class CreateTransactionKategorisTable extends Migration
 {
     public function up()
     {
-        Schema::create('kategori_transaksi', function (Blueprint $table) {
+        Schema::create('transaction_categories', function (Blueprint $table) {
             $table->id();
             $table->string('nama', 100);
             $table->enum('jenis', ['masuk', 'keluar']);
@@ -22,6 +22,6 @@ class CreateTransactionKategorisTable extends Migration
 
     public function down()
     {
-        Schema::dropIfExists('kategori_transaksi');
+        Schema::dropIfExists('transaction_categories');
     }
 }

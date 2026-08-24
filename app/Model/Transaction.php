@@ -40,7 +40,7 @@ class Transaction extends Model
     }
 
     /**
-     * Kategori dari tabel kategori_transaksi, dikelompokkan per jenis: ['masuk' => [...], 'keluar' => [...]]
+     * Kategori dari tabel transaction_categories, dikelompokkan per jenis: ['masuk' => [...], 'keluar' => [...]]
      */
     public static function kategoriOptions()
     {
