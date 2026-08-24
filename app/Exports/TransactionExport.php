@@ -43,17 +43,18 @@ class TransactionExport implements FromQuery, WithTitle, WithHeadings, WithMappi
             $query->whereDate('tanggal', '<=', $this->endDate);
         }
         if (!empty($this->kategori)) {
-            $query->where('kategori', $this->kategori);
+            $query->where('category_id', $this->kategori);
         }
         if (!empty($this->keyword)) {
             $keyword = '%' . $this->keyword . '%';
             $query->where(function ($sub) use ($keyword) {
-                $sub->where('kategori', 'like', $keyword)
-                    ->orWhere('keterangan', 'like', $keyword);
+                $sub->whereHas('kategori', function ($q) use ($keyword) {
+                    $q->where('nama', 'like', $keyword);
+                })->orWhere('keterangan', 'like', $keyword);
             });
         }
 
-        return $query->orderBy('tanggal', 'desc')->orderBy('id', 'desc');
+        return $query->with('kategori')->orderBy('tanggal', 'desc')->orderBy('id', 'desc');
     }
 
     /**
@@ -64,7 +65,7 @@ class TransactionExport implements FromQuery, WithTitle, WithHeadings, WithMappi
         return [
             $trx->tanggal->format('d/m/Y'),
             $trx->isMasuk() ? 'Masuk' : 'Keluar',
-            $trx->kategori,
+            $trx->kategori ? $trx->kategori->nama : null,
             $trx->keterangan,
             $trx->jumlah,
         ];

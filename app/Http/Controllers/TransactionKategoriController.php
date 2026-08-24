@@ -13,11 +13,10 @@ class TransactionKategoriController extends Controller
         $masuk  = TransactionKategori::where('jenis', 'masuk')->orderBy('urutan')->orderBy('nama')->get();
         $keluar = TransactionKategori::where('jenis', 'keluar')->orderBy('urutan')->orderBy('nama')->get();
 
-        // Set of "jenis|nama" that are already referenced in transactions.
-        $usedSet = Transaction::whereNotNull('kategori')
-            ->selectRaw("CONCAT(jenis, '|', kategori) as kat_key")
+        // Set of category IDs already referenced in transactions.
+        $usedSet = Transaction::whereNotNull('category_id')
             ->distinct()
-            ->pluck('kat_key')
+            ->pluck('category_id')
             ->flip()
             ->all();
 
@@ -89,9 +88,7 @@ class TransactionKategoriController extends Controller
     {
         $kategori = TransactionKategori::findOrFail($id);
 
-        $inUse = Transaction::where('kategori', $kategori->nama)
-            ->where('jenis', $kategori->jenis)
-            ->exists();
+        $inUse = Transaction::where('category_id', $kategori->id)->exists();
 
         if ($inUse) {
             return redirect()->route('keuangan.kategori.index')
@@ -131,6 +128,6 @@ class TransactionKategoriController extends Controller
             'urutan' => 0,
         ]);
 
-        return response()->json(['nama' => $kategori->nama, 'jenis' => $kategori->jenis]);
+        return response()->json(['id' => $kategori->id, 'nama' => $kategori->nama, 'jenis' => $kategori->jenis]);
     }
 }

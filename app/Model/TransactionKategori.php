@@ -17,17 +17,17 @@ class TransactionKategori extends Model
     const JENIS_KELUAR = 'keluar';
 
     /**
-     * Mengembalikan kategori dikelompokkan per jenis: ['masuk' => [...], 'keluar' => [...]]
+     * Mengembalikan kategori dikelompokkan per jenis: ['masuk' => [{id, nama, jenis},...], 'keluar' => [...]]
      */
     public static function optionsByJenis(): array
     {
         $grouped = self::orderBy('urutan')->orderBy('nama')
-            ->get()
+            ->get(['id', 'nama', 'jenis'])
             ->groupBy('jenis');
 
         return [
-            self::JENIS_MASUK  => $grouped->get(self::JENIS_MASUK,  collect())->pluck('nama')->all(),
-            self::JENIS_KELUAR => $grouped->get(self::JENIS_KELUAR, collect())->pluck('nama')->all(),
+            self::JENIS_MASUK  => $grouped->get(self::JENIS_MASUK,  collect())->values()->toArray(),
+            self::JENIS_KELUAR => $grouped->get(self::JENIS_KELUAR, collect())->values()->toArray(),
         ];
     }
 }

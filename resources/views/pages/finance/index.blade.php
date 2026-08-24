@@ -255,9 +255,9 @@
 @php
     // Parameter non-tanggal, dipakai untuk menjaga filter lain saat mengganti preset periode.
     $baseParams = array_filter([
-        'q'        => $filters['q'],
-        'jenis'    => $filters['jenis'],
-        'kategori' => $filters['kategori'],
+        'q'           => $filters['q'],
+        'jenis'       => $filters['jenis'],
+        'category_id' => $filters['category_id'],
     ]);
     $periodeLabel = $filters['preset']
         ? $presets[$filters['preset']]
@@ -368,10 +368,10 @@
                                         </div>
                                         <div class="input-field col s12 m2">
                                             <label class="fin-field-label">Kategori</label>
-                                            <select name="kategori">
+                                            <select name="category_id">
                                                 <option value="">Semua</option>
-                                                @foreach($kategoriList as $kategori)
-                                                <option value="{{ $kategori }}" {{ $filters['kategori'] === $kategori ? 'selected' : '' }}>{{ $kategori }}</option>
+                                                @foreach($kategoriList as $kat)
+                                                <option value="{{ $kat['id'] }}" {{ $filters['category_id'] == $kat['id'] ? 'selected' : '' }}>{{ $kat['nama'] }}</option>
                                                 @endforeach
                                             </select>
                                         </div>
@@ -410,7 +410,7 @@
                                         <span class="fin-muted">{{ number_format($totalRow) }} transaksi &middot; {{ $periodeLabel }}</span>
                                     </div>
                                     <div>
-                                        <a href="{{ route('keuangan.export', request()->only(['q', 'jenis', 'kategori', 'preset', 'start_date', 'end_date'])) }}"
+                                        <a href="{{ route('keuangan.export', request()->only(['q', 'jenis', 'category_id', 'preset', 'start_date', 'end_date'])) }}"
                                            class="btn waves-effect waves-light green">
                                             <i class="mdi-file-file-download left"></i> Excel
                                         </a>
@@ -465,7 +465,7 @@
                                                 </td>
                                                 <td>
                                                     @if($trx->kategori)
-                                                        <span class="fin-kategori">{{ $trx->kategori }}</span>
+                                                        <span class="fin-kategori">{{ $trx->kategori->nama }}</span>
                                                     @else
                                                         <span class="fin-note-empty">Tanpa kategori</span>
                                                     @endif
@@ -513,7 +513,7 @@
                                                                 class="fin-icon-btn danger tooltipped js-hapus"
                                                                 data-position="top" data-tooltip="Hapus"
                                                                 data-action="{{ route('keuangan.destroy', $trx->id) }}"
-                                                                data-label="{{ ($trx->kategori ?: 'Transaksi') . ' — Rp ' . number_format($trx->jumlah, 0, ',', '.') . ' (' . $trx->tanggal->format('d M Y') . ')' }}">
+                                                                data-label="{{ ($trx->kategori ? $trx->kategori->nama : 'Transaksi') . ' — Rp ' . number_format($trx->jumlah, 0, ',', '.') . ' (' . $trx->tanggal->format('d M Y') . ')' }}">
                                                             <i class="mdi-action-delete"></i>
                                                         </button>
                                                         @endallow

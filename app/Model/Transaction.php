@@ -19,7 +19,7 @@ class Transaction extends Model
     protected $fillable = [
         'tanggal',
         'jenis',
-        'kategori',
+        'category_id',
         'jumlah',
         'keterangan',
         'attachment',
@@ -39,8 +39,13 @@ class Transaction extends Model
         return $this->jenis === self::JENIS_MASUK;
     }
 
+    public function kategori()
+    {
+        return $this->belongsTo(TransactionKategori::class, 'category_id');
+    }
+
     /**
-     * Kategori dari tabel transaction_categories, dikelompokkan per jenis: ['masuk' => [...], 'keluar' => [...]]
+     * Kategori dari tabel transaction_categories, dikelompokkan per jenis: ['masuk' => [{id,nama,jenis},...], 'keluar' => [...]]
      */
     public static function kategoriOptions()
     {

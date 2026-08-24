@@ -26,21 +26,13 @@ $(function () {
 
     /* ---------- Kategori mengikuti jenis ---------- */
     function isiKategori(jenis, pilihan) {
-        var terpilih = pilihan !== null && pilihan !== undefined ? pilihan : $kategori.val();
+        var terpilih = (pilihan !== null && pilihan !== undefined) ? String(pilihan) : String($kategori.val() || '');
         var daftar   = (KATEGORI[jenis] || []).slice();
 
-        // Kategori tersimpan yang tidak ada di daftar jenis ini tetap ditawarkan,
-        // supaya nilai lama tidak hilang diam-diam saat mengedit transaksi.
-        if (terpilih && daftar.indexOf(terpilih) === -1) {
-            daftar.push(terpilih);
-        }
-
-        var masihAda = daftar.indexOf(terpilih) !== -1;
-
         var html = '<option value="">— Tanpa kategori —</option>';
-        daftar.forEach(function (nama) {
-            var sel = (masihAda && nama === terpilih) ? ' selected' : '';
-            html += '<option value="' + $('<div>').text(nama).html() + '"' + sel + '>' + $('<div>').text(nama).html() + '</option>';
+        daftar.forEach(function (kat) {
+            var sel = (terpilih && String(kat.id) === terpilih) ? ' selected' : '';
+            html += '<option value="' + kat.id + '"' + sel + '>' + $('<div>').text(kat.nama).html() + '</option>';
         });
         if (hasOtherOpt) {
             html += '<option value="__OTHER__">+ Tambah kategori baru\u2026</option>';
@@ -97,11 +89,12 @@ $(function () {
             success: function (res) {
                 // Tambahkan ke daftar lokal
                 if (!KATEGORI[res.jenis]) { KATEGORI[res.jenis] = []; }
-                if (KATEGORI[res.jenis].indexOf(res.nama) === -1) {
-                    KATEGORI[res.jenis].push(res.nama);
+                var exists = KATEGORI[res.jenis].some(function(k) { return k.id === res.id; });
+                if (!exists) {
+                    KATEGORI[res.jenis].push({id: res.id, nama: res.nama, jenis: res.jenis});
                 }
                 // Rebuild dropdown lalu pilih kategori baru
-                isiKategori(jenis, res.nama);
+                isiKategori(jenis, res.id);
                 render();
                 $('#modalKategoriBaru').closeModal();
             },
@@ -186,7 +179,7 @@ $(function () {
             .text((angka ? (masuk ? '+ ' : '− ') : '') + 'Rp ' + nf.format(angka));
 
         var katVal = $kategori.val();
-        $('#previewKategori').text((katVal && katVal !== '__OTHER__') ? katVal : 'Tanpa kategori');
+        $('#previewKategori').text((katVal && katVal !== '__OTHER__') ? $kategori.find('option:selected').text() : 'Tanpa kategori');
 
         var tanggal = $('#tanggal').val();
         if (tanggal) {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exports\TransactionExport;
 use App\Model\Transaction;
+use App\Model\TransactionKategori;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -80,7 +81,7 @@ class FinanceController extends Controller
                 $filters['jenis'],
                 $filters['start_date'],
                 $filters['end_date'],
-                $filters['kategori'],
+                $filters['category_id'],
                 $filters['q']
             )
             ->download($filename);
@@ -180,12 +181,12 @@ class FinanceController extends Controller
         }
 
         return [
-            'q'          => $request->filled('q') ? trim($request->q) : null,
-            'jenis'      => $jenis,
-            'kategori'   => $request->filled('kategori') ? $request->kategori : null,
-            'preset'     => $preset,
-            'start_date' => $startDate,
-            'end_date'   => $endDate,
+            'q'           => $request->filled('q') ? trim($request->q) : null,
+            'jenis'       => $jenis,
+            'category_id' => $request->filled('category_id') ? (int) $request->category_id : null,
+            'preset'      => $preset,
+            'start_date'  => $startDate,
+            'end_date'    => $endDate,
         ];
     }
 
@@ -226,8 +227,8 @@ class FinanceController extends Controller
         if ($withJenis && $filters['jenis']) {
             $query->where('jenis', $filters['jenis']);
         }
-        if ($filters['kategori']) {
-            $query->where('kategori', $filters['kategori']);
+        if ($filters['category_id']) {
+            $query->where('category_id', $filters['category_id']);
         }
         if ($filters['start_date']) {
             $query->whereDate('tanggal', '>=', $filters['start_date']);
@@ -238,8 +239,9 @@ class FinanceController extends Controller
         if ($filters['q']) {
             $keyword = '%' . $filters['q'] . '%';
             $query->where(function ($sub) use ($keyword) {
-                $sub->where('kategori', 'like', $keyword)
-                    ->orWhere('keterangan', 'like', $keyword);
+                $sub->whereHas('kategori', function ($q) use ($keyword) {
+                    $q->where('nama', 'like', $keyword);
+                })->orWhere('keterangan', 'like', $keyword);
             });
         }
 
@@ -284,10 +286,11 @@ class FinanceController extends Controller
         $jenis = $filters['jenis'] ?: Transaction::JENIS_KELUAR;
 
         $rows = $this->filteredQuery($filters, false)
-            ->where('jenis', $jenis)
-            ->selectRaw("COALESCE(NULLIF(kategori, ''), 'Tanpa Kategori') as nama")
-            ->selectRaw('SUM(jumlah) as total')
-            ->groupBy('nama')
+            ->where('transactions.jenis', $jenis)
+            ->leftJoin('transaction_categories as tc', 'tc.id', '=', 'transactions.category_id')
+            ->selectRaw("COALESCE(tc.nama, 'Tanpa Kategori') as nama")
+            ->selectRaw('SUM(transactions.jumlah) as total')
+            ->groupBy('tc.id', 'tc.nama')
             ->orderByDesc('total')
             ->get();
 
@@ -317,8 +320,18 @@ class FinanceController extends Controller
     private function kategoriFlat()
     {
         $options = Transaction::kategoriOptions();
-        $flat    = array_unique(array_merge($options[Transaction::JENIS_MASUK], $options[Transaction::JENIS_KELUAR]));
-        sort($flat, SORT_NATURAL | SORT_FLAG_CASE);
+        $all     = array_merge($options[Transaction::JENIS_MASUK], $options[Transaction::JENIS_KELUAR]);
+        usort($all, fn($a, $b) => strnatcasecmp($a['nama'], $b['nama']));
+
+        // Deduplicate by id.
+        $seen = [];
+        $flat = [];
+        foreach ($all as $kat) {
+            if (!isset($seen[$kat['id']])) {
+                $seen[$kat['id']] = true;
+                $flat[] = $kat;
+            }
+        }
 
         return $flat;
     }
@@ -347,8 +360,9 @@ class FinanceController extends Controller
                 'url'   => route('keuangan.index', $tanpa('jenis')),
             ];
         }
-        if ($filters['kategori']) {
-            $chips[] = ['label' => 'Kategori: ' . $filters['kategori'], 'url' => route('keuangan.index', $tanpa('kategori'))];
+        if ($filters['category_id']) {
+            $kat     = TransactionKategori::find($filters['category_id']);
+            $chips[] = ['label' => 'Kategori: ' . ($kat ? $kat->nama : '#' . $filters['category_id']), 'url' => route('keuangan.index', $tanpa('category_id'))];
         }
         if ($filters['start_date'] || $filters['end_date']) {
             $label = $filters['preset']
@@ -381,7 +395,7 @@ class FinanceController extends Controller
         return $request->validate([
             'tanggal'    => 'required|date',
             'jenis'      => 'required|in:masuk,keluar',
-            'kategori'   => 'nullable|string|max:255',
+            'category_id' => 'nullable|integer|exists:transaction_categories,id',
             'jumlah'     => 'required|numeric|min:0',
             'keterangan' => 'nullable|string',
             'attachment' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096',

@@ -59,7 +59,7 @@
                     </thead>
                     <tbody>
                         @foreach($masuk as $item)
-                        @php $inUse = isset($usedSet['masuk|' . $item->nama]); @endphp
+                        @php $inUse = isset($usedSet[$item->id]); @endphp
                         <tr>
                             <td>
                                 {{ $item->nama }}
@@ -130,7 +130,7 @@
                     </thead>
                     <tbody>
                         @foreach($keluar as $item)
-                        @php $inUse = isset($usedSet['keluar|' . $item->nama]); @endphp
+                        @php $inUse = isset($usedSet[$item->id]); @endphp
                         <tr>
                             <td>
                                 {{ $item->nama }}

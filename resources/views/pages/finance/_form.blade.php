@@ -7,7 +7,7 @@
     $jenisAktif = old('jenis', $trx->jenis ?? 'masuk');
     $jumlahRaw  = old('jumlah', $trx->jumlah ?? '');
     $jumlahView = $jumlahRaw !== '' && $jumlahRaw !== null ? number_format((float) $jumlahRaw, 0, ',', '.') : '';
-    $kategoriAktif = old('kategori', $trx->kategori ?? '');
+    $kategoriAktif = old('category_id', $trx->category_id ?? '');
     $isImage    = $trx && $trx->attachment
         && \Illuminate\Support\Str::endsWith(strtolower($trx->attachment), ['.jpg', '.jpeg', '.png']);
 @endphp
@@ -84,13 +84,13 @@
                     <div class="row" style="margin-bottom: 0;">
                         <div class="col s12">
                             <p class="fin-label">Kategori</p>
-                            <select id="kategori" name="kategori" class="browser-default fin-input">
+                            <select id="kategori" name="category_id" class="browser-default fin-input">
                                 <option value="">— Tanpa kategori —</option>
                                 @foreach($kategoriOptions as $jenis => $daftar)
                                     <optgroup label="{{ $jenis === 'masuk' ? 'Kas Masuk' : 'Kas Keluar' }}" data-jenis="{{ $jenis }}">
-                                        @foreach($daftar as $kategori)
-                                        <option value="{{ $kategori }}" data-jenis="{{ $jenis }}"
-                                            {{ $kategoriAktif === $kategori ? 'selected' : '' }}>{{ $kategori }}</option>
+                                        @foreach($daftar as $kat)
+                                        <option value="{{ $kat['id'] }}" data-jenis="{{ $jenis }}"
+                                            {{ (string)$kategoriAktif === (string)$kat['id'] ? 'selected' : '' }}>{{ $kat['nama'] }}</option>
                                         @endforeach
                                     </optgroup>
                                 @endforeach
@@ -99,7 +99,7 @@
                                 @endallow
                             </select>
                             <span class="fin-hint">Pilih kategori yang sudah ada agar laporan tetap rapi.</span>
-                            @error('kategori') <span class="fin-error">{{ $message }}</span> @enderror
+                            @error('category_id') <span class="fin-error">{{ $message }}</span> @enderror
                         </div>
                     </div>
 
