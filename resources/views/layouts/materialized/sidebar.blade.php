@@ -96,6 +96,30 @@
                 </li>
                 @endallow
             @endif
+
+
+
+            @if(env('FEATURE_FINANCE', false))
+            @allow('list-keuangan')
+            <li class="no-padding">
+                <ul class="collapsible collapsible-accordion">
+                    <li class="bold"><a class="collapsible-header waves-effect waves-cyan"><i class="mdi-editor-attach-money"></i> Keuangan</a>
+                        <div class="collapsible-body">
+                            <ul>
+                                <li><a href="{{ route('keuangan.index') }}">Arus Kas</a></li>
+                                @allow('add-keuangan')
+                                <li><a href="{{ route('keuangan.create') }}">Tambah Transaksi</a></li>
+                                @endallow
+                                @allow('list-keuangan-kategori')
+                                <li><a href="{{ route('keuangan.kategori.index') }}">Kelola Kategori</a></li>
+                                @endallow
+                            </ul>
+                        </div>
+                    </li>
+                </ul>
+            </li>
+            @endallow
+            @endif
             
             @allow('list-pengajar')
             <li class="bold"><a href="/pengajar" class="waves-effect waves-cyan"><i class="mdi-social-person-outline"></i> Pengajar</a></li>
