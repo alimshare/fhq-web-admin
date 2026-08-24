@@ -199,3 +199,77 @@ CREATE TABLE `settings` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `settings_key_unique` (`key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- DDL — transactions
+
+  CREATE TABLE `transactions` (
+    `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `tanggal`    DATE NOT NULL,
+    `category_id` BIGINT UNSIGNED NOT NULL,
+    `jenis`      ENUM('masuk','keluar') NOT NULL,
+    `nominal`    BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    `keterangan` TEXT,
+    `created_at` TIMESTAMP NULL DEFAULT NULL,
+    `updated_at` TIMESTAMP NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    KEY `transactions_category_id_foreign` (`category_id`),
+    CONSTRAINT `transactions_category_id_foreign` FOREIGN KEY (`category_id`) REFERENCES `transaction_categories` (`id`) ON DELETE CASCADE
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ --- DDL — transaction_categories
+
+  CREATE TABLE `transaction_categories` (
+    `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `nama`       VARCHAR(100)    NOT NULL,
+    `jenis`      ENUM('masuk','keluar') NOT NULL,
+    `urutan`     SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    `created_at` TIMESTAMP NULL DEFAULT NULL,
+    `updated_at` TIMESTAMP NULL DEFAULT NULL,
+    `deleted_at` TIMESTAMP NULL DEFAULT NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `transaction_categories_nama_jenis_unique` (`nama`, `jenis`)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+  --- DML — TransactionKategoriSeeder (default categories)
+
+  INSERT IGNORE INTO `transaction_categories` (`nama`, `jenis`, `urutan`, `created_at`, `updated_at`) VALUES
+  ('Infaq',              'masuk',  1,  NOW(), NOW()),
+  ('SPP',                'masuk',  2,  NOW(), NOW()),
+  ('Donasi',             'masuk',  3,  NOW(), NOW()),
+  ('Pendaftaran',        'masuk',  4,  NOW(), NOW()),
+  ('Hibah',              'masuk',  5,  NOW(), NOW()),
+  ('Lain-lain',          'masuk',  99, NOW(), NOW()),
+  ('Operasional',        'keluar', 1,  NOW(), NOW()),
+  ('Gaji Pengajar',      'keluar', 2,  NOW(), NOW()),
+  ('ATK',                'keluar', 3,  NOW(), NOW()),
+  ('Konsumsi',           'keluar', 4,  NOW(), NOW()),
+  ('Sarana & Prasarana', 'keluar', 5,  NOW(), NOW()),
+  ('Kegiatan',           'keluar', 6,  NOW(), NOW()),
+  ('Lain-lain',          'keluar', 99, NOW(), NOW());
+
+  -- Insert the permission for finance module
+  INSERT IGNORE INTO `permissions` (`name`, `slug`, `category`, `sequance`) VALUES
+  ('Daftar Keuangan', 'list-keuangan',            'keuangan', 0),
+  ('Tambah Transaksi','add-keuangan',             'keuangan', 0),
+  ('Ubah Transaksi',  'edit-keuangan',            'keuangan', 0),
+  ('Hapus Transaksi', 'delete-keuangan',          'keuangan', 0),
+  ('Daftar Kategori', 'list-keuangan-kategori',   'keuangan', 0),
+  ('Tambah Kategori', 'add-keuangan-kategori',    'keuangan', 0),
+  ('Ubah Kategori',   'edit-keuangan-kategori',   'keuangan', 0),
+  ('Hapus Kategori',  'delete-keuangan-kategori', 'keuangan', 0);
+
+ -- 2. Attach all 8 to the admin role
+  INSERT IGNORE INTO `roles_permissions` (`role_id`, `permission_id`)
+  SELECT r.id, p.id
+  FROM `roles` r
+  JOIN `permissions` p ON p.slug IN (
+      'list-keuangan',
+      'add-keuangan',
+      'edit-keuangan',
+      'delete-keuangan',
+      'list-keuangan-kategori',
+      'add-keuangan-kategori',
+      'edit-keuangan-kategori',
+      'delete-keuangan-kategori'
+  )
+  WHERE r.slug = 'admin';
