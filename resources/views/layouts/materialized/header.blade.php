@@ -77,11 +77,18 @@
                         <time class="media-meta" datetime="2015-06-12T20:50:48+08:00">1 week ago</time>
                       </li>
                     </ul> -->
-                    @if(Session::has('semesterActive'))
-                      <div class="text-right" style="margin-right: 2rem">
-                        <div class="chip green white-text">Semester {{ Session::get('semesterActive')->name }}</div>
-                      </div>
-                    @endif
+                    <ul class="right">
+                      @if(Session::has('semesterActive'))
+                        <li class="hide-on-small-only">
+                          <div class="chip green white-text" style="margin: 0 1rem">Semester {{ Session::get('semesterActive')->name }}</div>
+                        </li>
+                      @endif
+                      <li>
+                        <a href="javascript:void(0);" onclick="logout()" class="waves-effect waves-block waves-light" title="Log Out">
+                          <i class="mdi-hardware-keyboard-tab"></i>
+                        </a>
+                      </li>
+                    </ul>
                 </div>
             </nav>
         </div>

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use Illuminate\Support\Facades\Event;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
@@ -29,6 +30,10 @@ class EventServiceProvider extends ServiceProvider
     {
         parent::boot();
 
-        //
+        // Also fires when a user is restored from the "remember me" cookie,
+        // where LoginController::authenticated() is not called.
+        Event::listen(Login::class, function () {
+            session()->put('semesterActive', \App\Model\Semester::getActive());
+        });
     }
 }

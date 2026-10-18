@@ -50,8 +50,14 @@
               <div class="input-group mb-4">
                 <span class="input-group-addon"><i class="icon-lock"></i></span>
                 <input id="password" type="password" class="form-control" name="password" required placeholder="Password" value="">
+                <span class="input-group-addon" id="toggle-password" role="button" tabindex="0" title="Show password" style="cursor:pointer"><i class="icon-eye"></i></span>
               </div>
 
+              <div class="form-check mb-4">
+                <label class="form-check-label">
+                  <input class="form-check-input" type="checkbox" name="remember" id="remember" {{ old('remember') ? 'checked' : '' }}> Remember me
+                </label>
+              </div>
 
               <div class="row">
                 <div class="col-6">
@@ -79,5 +85,21 @@
     </div>
   </div>
 
+<script>
+  (function () {
+    var input = document.getElementById('password');
+    var toggle = document.getElementById('toggle-password');
+    function flip() {
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      toggle.title = show ? 'Hide password' : 'Show password';
+      toggle.firstElementChild.className = show ? 'icon-ban' : 'icon-eye';
+    }
+    toggle.addEventListener('click', flip);
+    toggle.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); }
+    });
+  })();
+</script>
 </body>
 </html>
