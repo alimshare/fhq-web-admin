@@ -328,7 +328,7 @@ class HalaqohController extends Controller
         }
 
         $templateName = $this->get_template($peserta->program_name);
-        $template = new \PhpOffice\PhpWord\TemplateProcessor(storage_path($templateName));
+        $template = new \App\Support\XmlSafeTemplateProcessor(storage_path($templateName));
         
         $template->setValue('santri_name', $peserta->santri_name);
         $template->setValue('nis', $peserta->nis);
