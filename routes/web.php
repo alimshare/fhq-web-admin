@@ -15,6 +15,7 @@ use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\TransactionKategoriController;
 use App\Http\Controllers\HalaqohController;
+use App\Http\Controllers\ProgramController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SantriController;
 use Illuminate\Support\Facades\Auth;
@@ -117,6 +118,8 @@ Route::group(['middleware' => []], function () {
 	Route::post('program/store', 'ProgramController@store')->name('program.store')->middleware(['permission:list-program']);
 	Route::get('program/edit/{id}', 'ProgramController@edit')->name('program.edit')->middleware(['permission:list-program']);
 	Route::post('program/save', 'ProgramController@save')->name('program.save')->middleware(['permission:list-program']);
+	Route::get('program/template/{id}', [ProgramController::class, 'downloadTemplate'])->name('program.template')->middleware(['permission:list-program']);
+	Route::get('program/template-default/{id}', [ProgramController::class, 'downloadDefaultTemplate'])->name('program.template.default')->middleware(['permission:list-program']);
 
 	/**
 	 * Halaqoh

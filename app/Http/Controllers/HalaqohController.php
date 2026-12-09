@@ -7,6 +7,7 @@ use App\Model\{Semester, Halaqoh, Attendance, Pengajar, Peserta, Program, Daftar
 use App\Model\View\ViewHalaqoh;
 use App\Model\View\ViewPeserta;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class HalaqohController extends Controller
 {
@@ -327,8 +328,16 @@ class HalaqohController extends Controller
             return redirect()->back();
         }
 
-        $templateName = $this->get_template($peserta->program_name);
-        $template = new \App\Support\XmlSafeTemplateProcessor(storage_path($templateName));
+        // Urutan: template khusus program -> template default dari Settings -> template bawaan (storage/template)
+        $program = \App\Model\Program::find($peserta->program_id);
+        if ($program && $program->raport_template && Storage::exists($program->raport_template)) {
+            $templatePath = storage_path('app/'.$program->raport_template);
+        } elseif ($defaultPath = \App\Setting::filePath('raport_template_default')) {
+            $templatePath = $defaultPath;
+        } else {
+            $templatePath = storage_path($this->get_template($peserta->program_name));
+        }
+        $template = new \App\Support\XmlSafeTemplateProcessor($templatePath);
         
         $template->setValue('santri_name', $peserta->santri_name);
         $template->setValue('nis', $peserta->nis);
