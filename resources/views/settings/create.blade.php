@@ -28,25 +28,38 @@
                         <div class="card">
                             <div class="card-content">
                                 <span class="card-title">Create New Setting</span>
-                                <form action="{{ route('settings.store') }}" method="POST">
+                                <form action="{{ route('settings.store') }}" method="POST" enctype="multipart/form-data">
                                     @csrf
                                     <div class="input-field">
                                         <input id="key" type="text" name="key" required>
                                         <label for="key">Key</label>
                                     </div>
                                     <div class="input-field">
-                                        <textarea id="value" name="value" class="materialize-textarea"></textarea>
-                                        <label for="value">Value</label>
-                                    </div>
-                                    <div class="input-field">
-                                        <select name="type" required>
-                                            <option value="string">String</option>
-                                            <option value="int">Integer</option>
-                                            <option value="bool">Boolean</option>
-                                            <option value="json">JSON</option>
+                                        <select id="setting-type" name="type" required>
+                                            <option value="string" {{ old('type', 'string') === 'string' ? 'selected' : '' }}>String</option>
+                                            <option value="int" {{ old('type') === 'int' ? 'selected' : '' }}>Integer</option>
+                                            <option value="bool" {{ old('type') === 'bool' ? 'selected' : '' }}>Boolean</option>
+                                            <option value="json" {{ old('type') === 'json' ? 'selected' : '' }}>JSON</option>
+                                            <option value="image" {{ old('type') === 'image' ? 'selected' : '' }}>Image</option>
                                         </select>
                                         <label>Type</label>
                                     </div>
+                                    <div id="text-value-field" class="input-field">
+                                        <textarea id="value" name="value" class="materialize-textarea">{{ old('value') }}</textarea>
+                                        <label for="value">Value</label>
+                                    </div>
+                                    <div id="image-value-field" class="file-field input-field" style="display: none">
+                                        <div class="btn">
+                                            <span>Upload image</span>
+                                            <input type="file" name="image" accept="image/*">
+                                        </div>
+                                        <div class="file-path-wrapper">
+                                            <input class="file-path validate" type="text" placeholder="Choose an image">
+                                        </div>
+                                    </div>
+                                    @error('image')
+                                        <span class="red-text">{{ $message }}</span>
+                                    @enderror
                                     <div class="input-field">
                                         <input id="group" type="text" name="group">
                                         <label for="group">Group</label>
@@ -58,6 +71,20 @@
                                     <button type="submit" class="btn waves-effect waves-light">Save</button>
                                     <a href="{{ route('settings.index') }}" class="btn waves-effect waves-light grey">Cancel</a>
                                 </form>
+                                <script>
+                                    var settingType = document.getElementById('setting-type');
+                                    var textValueField = document.getElementById('text-value-field');
+                                    var imageValueField = document.getElementById('image-value-field');
+
+                                    function toggleSettingValueField() {
+                                        var isImage = settingType.value === 'image';
+                                        textValueField.style.display = isImage ? 'none' : '';
+                                        imageValueField.style.display = isImage ? '' : 'none';
+                                    }
+
+                                    settingType.addEventListener('change', toggleSettingValueField);
+                                    toggleSettingValueField();
+                                </script>
                             </div>
                         </div>
                     </div>

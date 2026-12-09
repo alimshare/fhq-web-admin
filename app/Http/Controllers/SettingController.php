@@ -29,15 +29,22 @@ class SettingController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
+2        $data = $request->validate([
             'key' => 'required|unique:settings',
             'value' => 'nullable',
-            'type' => 'required|in:string,int,bool,json',
+            'type' => 'required|in:string,int,bool,json,image',
             'group' => 'nullable',
             'description' => 'nullable',
+            'image' => 'nullable|image|max:2048',
         ]);
 
-        Setting::create($request->all());
+        if ($data['type'] === 'image' && $request->hasFile('image')) {
+            $path = $request->file('image')->store('settings', 'public');
+            $data['value'] = '/storage/' . $path;
+        }
+
+        unset($data['image']);
+        Setting::create($data);
 
         return redirect()->route('settings.index')->with('success', 'Setting created successfully.');
     }
@@ -63,15 +70,27 @@ class SettingController extends Controller
      */
     public function update(Request $request, Setting $setting)
     {
-        $request->validate([
+        $rules = [
             'key' => 'required|unique:settings,key,' . $setting->id,
             'value' => 'nullable',
-            'type' => 'required|in:string,int,bool,json',
+            'type' => 'required|in:string,int,bool,json,image',
             'group' => 'nullable',
             'description' => 'nullable',
-        ]);
+        ];
 
-        $setting->update($request->all());
+        if ($request->input('type') === 'image') {
+            $rules['image'] = 'nullable|image|max:2048';
+        }
+
+        $data = $request->validate($rules);
+
+        if ($data['type'] === 'image' && $request->hasFile('image')) {
+            $path = $request->file('image')->store('settings', 'public');
+            $data['value'] = '/storage/' . $path;
+            $data['type'] = 'image';
+        }
+
+        $setting->update($data);
 
         return redirect()->route('settings.index')->with('success', 'Setting updated successfully.');
     }

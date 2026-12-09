@@ -51,17 +51,27 @@
                                         @foreach($settings as $setting)
                                         <tr>
                                             <td>{{ $setting->key }}</td>
-                                            <td>{{ $setting->value }}</td>
+                                            <td>
+                                                @if($setting->type === 'image')
+                                                    @if($setting->value)
+                                                        <img src="{{ $setting->value }}" alt="{{ $setting->key }}" style="width: 80px; height: 48px; object-fit: contain">
+                                                    @else
+                                                        -
+                                                    @endif
+                                                @else
+                                                    {{ $setting->value }}
+                                                @endif
+                                            </td>
                                             <td>{{ $setting->type }}</td>
                                             <td>{{ $setting->group }}</td>
                                             <td>{{ $setting->description }}</td>
                                             <td>
                                                 <a href="{{ route('settings.edit', $setting) }}" class="btn-small">Edit</a>
-                                                <form action="{{ route('settings.destroy', $setting) }}" method="POST" style="display:inline;">
+                                                {{-- <form action="{{ route('settings.destroy', $setting) }}" method="POST" style="display:inline;">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="btn-small red" onclick="return confirm('Are you sure?')">Delete</button>
-                                                </form>
+                                                </form> --}}
                                             </td>
                                         </tr>
                                         @endforeach

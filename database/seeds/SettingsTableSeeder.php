@@ -39,14 +39,14 @@ class SettingsTableSeeder extends Seeder
             [
                 'key' => 'app_logo',
                 'value' => '/assets/images/logo.png',
-                'type' => 'string',
+                'type' => 'image',
                 'group' => 'appearance',
                 'description' => 'Path to the application logo'
             ],
             [
                 'key' => 'app_favicon',
                 'value' => '/assets/images/favicon.ico',
-                'type' => 'string',
+                'type' => 'image',
                 'group' => 'appearance',
                 'description' => 'Path to the favicon'
             ],
