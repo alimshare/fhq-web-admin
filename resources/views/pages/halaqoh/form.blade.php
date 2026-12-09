@@ -94,7 +94,7 @@
 									<th rowspan="2">Catatan Manajemen</th>
 									<th rowspan="2">Daftar Ulang</th>
 								</tr>
-								@if(in_array($halaqoh->program_id, explode(",", env('TAKHOSSUS_IDS', ''))))
+								@if(\App\Model\Program::isTakhassus($halaqoh->program_id))
 									<tr> 
 										<th>Tadribat</th>
 										<th>Tahfidz</th> 

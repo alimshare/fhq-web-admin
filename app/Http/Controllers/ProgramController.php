@@ -59,6 +59,7 @@ class ProgramController extends Controller
         $program->sequence = $request->input('sequence');
         $program->description = $request->input('description');
         $program->infaq = $request->input('infaq', 0);
+        $program->is_takhassus = $request->boolean('is_takhassus');
         $program->next_program_id = $request->input('next_program_id');
 
         if ($program->next_program_id) {
@@ -105,6 +106,7 @@ class ProgramController extends Controller
 
         $program->next_program_id = $request->input('next_program_id');
         $program->next_program    = null;
+        $program->is_takhassus    = $request->boolean('is_takhassus');
 
         if ($request->hasFile('raport_template')) {
             $this->deleteRaportTemplate($program);
