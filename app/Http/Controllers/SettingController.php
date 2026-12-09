@@ -29,7 +29,7 @@ class SettingController extends Controller
      */
     public function store(Request $request)
     {
-2        $data = $request->validate([
+        $data = $request->validate([
             'key' => 'required|unique:settings',
             'value' => 'nullable',
             'type' => 'required|in:string,int,bool,json,image',
