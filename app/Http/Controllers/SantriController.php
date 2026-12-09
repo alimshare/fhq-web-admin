@@ -6,6 +6,10 @@ use App\Model\Attendance;
 use Illuminate\Http\Request;
 use Ixudra\Curl\Facades\Curl;
 use App\Model\Santri;
+use App\Exports\GeneralExport;
+use App\Exports\SantriExport;
+use App\Imports\SantriImport;
+use Maatwebsite\Excel\Facades\Excel;
  
 class SantriController extends Controller
 {
@@ -26,6 +30,31 @@ class SantriController extends Controller
     	$this->data['list'] = \App\Model\Santri::all();
         return view('pages.santri.list', $this->data);
 
+    }
+
+    public function export()
+    {
+        return Excel::download(new SantriExport, sprintf('santri_%s.xlsx', date('Ymd_His')));
+    }
+
+    public function template()
+    {
+        return Excel::download(new GeneralExport(collect([['2024001', 'Contoh Nama', 'REG-001', 'MALE', 'Jakarta', '2005-01-31', '2024-07-01', '08123456789', 'contoh@mail.com', 'Jl. Contoh No. 1', 'Kelurahan', 'Kecamatan', 'Kota', 'Propinsi', 'S1', 'Teknik', 'Karyawan', '5000000', 'Ayah', 'Wiraswasta', 'Ibu', 'IRT', 1, '', '']]), SantriExport::COLUMNS), 'template_santri.xlsx');
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate(['file' => 'required|file|mimes:xlsx,xls,csv']);
+
+        $import = new SantriImport;
+        Excel::import($import, $request->file('file'));
+
+        $message = sprintf('Import selesai: %d ditambahkan, %d diperbarui, %d dilewati.', $import->created, $import->updated, count($import->errors));
+        if ($import->errors) {
+            $message .= ' ' . implode('; ', array_slice($import->errors, 0, 5)) . (count($import->errors) > 5 ? '; ...' : '');
+        }
+
+        return redirect('santri')->with('alert', ['message' => $message, 'type' => $import->errors ? 'danger' : 'success']);
     }
 
     public function add()

@@ -113,6 +113,8 @@
                 </div>
                 <div class="row">
                     <div class="col s12 text-right">
+                        <a href="/santri/export" class="btn green">Export Excel</a>
+                        <a href="#modal-import-santri" class="btn orange modal-trigger">Import Excel</a>
                         <a href="{{ "/santri/add" }}" class="btn cyan">Tambah Santri</a>
                     </div>
                 </div>
@@ -191,6 +193,21 @@
                             TES
 							</nav>
 						</div> -->
+                        <div id="modal-import-santri" class="modal">
+                            <form action="/santri/import" method="POST" enctype="multipart/form-data">
+                                @csrf
+                                <div class="modal-content">
+                                    <h5>Import Santri</h5>
+                                    <p>Data dicocokkan berdasarkan NIS: NIS yang sudah ada diperbarui, yang baru ditambahkan.
+                                       Gender: MALE/FEMALE (atau IKHWAN/AKHWAT). Hanya <b>nis</b> dan <b>name</b> yang wajib; sel kosong tidak menimpa data lama. <a href="/santri/import/template">Unduh template</a></p>
+                                    <input type="file" name="file" accept=".xlsx,.xls,.csv" required>
+                                </div>
+                                <div class="modal-footer">
+                                    <a href="#!" class="modal-action modal-close waves-effect btn red lighten-1">Batal</a>
+                                    <button type="submit" class="waves-effect waves-light btn cyan darken-1">Import</button>&nbsp;
+                                </div>
+                            </form>
+                        </div>
                         <div id="modal-daftar-santri" class="modal">
                             <nav class="task-modal-nav blue">
                                 <label style="margin-left:10px;color:white;">Form Daftar Santri</label>

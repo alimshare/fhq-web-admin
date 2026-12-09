@@ -15,6 +15,7 @@ use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\TransactionKategoriController;
 use App\Http\Controllers\HalaqohController;
+use App\Http\Controllers\SantriController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserController;
@@ -76,6 +77,9 @@ Route::group(['middleware' => []], function () {
 	 * Santri
 	 */
 	Route::get('santri', 'SantriController@index')->name('santri.index')->middleware(['permission:list-santri']);
+	Route::get('santri/export', [SantriController::class, 'export'])->middleware(['permission:list-santri']);
+	Route::get('santri/import/template', [SantriController::class, 'template'])->middleware(['permission:add-santri']);
+	Route::post('santri/import', [SantriController::class, 'import'])->middleware(['permission:add-santri']);
 	Route::get('santri/add', 'SantriController@add')->middleware(['permission:add-santri']);
 	Route::get('santri/edit/{id}', 'SantriController@edit')->middleware(['permission:edit-santri']);
 	Route::post('santri/save', 'SantriController@save')->middleware(['permission:edit-santri']);

@@ -11,9 +11,10 @@ class GeneralExport implements FromCollection, WithHeadings
     private $data;
     private $heading;
 
-    public function __construct($data)
+    public function __construct($data, array $heading = [])
     {
         $this->data = $data;
+        $this->heading = $heading;
     }
 
     public function collection()
