@@ -25,6 +25,11 @@
     <php>
         <server name="APP_ENV" value="testing"/>
         <server name="BCRYPT_ROUNDS" value="4"/>
+        <!-- Never let tests touch MySQL: RefreshDatabase drops every table -->
+        <server name="DB_CONNECTION" value="sqlite"/>
+        <server name="DB_DATABASE" value=":memory:"/>
+        <!-- Ignore a cached config, which would override the settings above -->
+        <server name="APP_CONFIG_CACHE" value="bootstrap/cache/config.testing.php"/>
         <server name="CACHE_DRIVER" value="array"/>
         <server name="MAIL_DRIVER" value="array"/>
         <server name="QUEUE_CONNECTION" value="sync"/>
