@@ -9,8 +9,10 @@
 
     .prg-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
     .prg-toolbar h5 { margin: 0; font-size: 1.3rem; }
-    .prg-toolbar .prg-search { flex: 1 1 220px; max-width: 360px; margin: 0; }
-    .prg-toolbar .prg-search input { margin: 0; }
+    .prg-toolbar .prg-search { position: relative; flex: 1 1 220px; max-width: 360px; }
+    .prg-toolbar .prg-search i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #90a4ae; font-size: 1.3rem; line-height: 1; pointer-events: none; }
+    .prg-toolbar .prg-search input[type=search] { box-sizing: border-box; width: 100%; height: 40px; margin: 0; padding: 0 12px 0 40px; border: 1px solid #cfd8dc; border-radius: 20px; background: #fafbfc; box-shadow: none; font-size: .95rem; transition: border-color .2s, background .2s; }
+    .prg-toolbar .prg-search input[type=search]:focus { border: 1px solid #00acc1 !important; background: #fff; box-shadow: 0 0 0 2px rgba(0,172,193,.15) !important; }
 
     .prg-table { width: 100%; }
     .prg-table thead th { font-size: .8rem; text-transform: uppercase; letter-spacing: .5px; color: #607d8b; border-bottom: 2px solid #cfd8dc; }
@@ -41,7 +43,7 @@
         var rows = document.querySelectorAll('#prg-body tr');
         var empty = document.getElementById('prg-empty');
         if (!input) return;
-        input.addEventListener('input', function () {
+        function filter() {
             var q = input.value.trim().toLowerCase(), shown = 0;
             rows.forEach(function (tr) {
                 var match = tr.getAttribute('data-name').indexOf(q) !== -1;
@@ -49,7 +51,9 @@
                 if (match) shown++;
             });
             empty.style.display = shown ? 'none' : 'block';
-        });
+        }
+        input.addEventListener('input', filter);
+        input.addEventListener('search', filter); // tombol clear (x) pada input type=search
     })();
 </script>
 @endsection
@@ -122,9 +126,9 @@
                         <div class="card-panel">
                             <div class="prg-toolbar">
                                 <h5>Daftar Program</h5>
-                                <div class="input-field prg-search">
-                                    <i class="mdi-action-search prefix"></i>
-                                    <input type="text" id="prg-search" placeholder="Cari program...">
+                                <div class="prg-search">
+                                    <i class="mdi-action-search"></i>
+                                    <input type="search" id="prg-search" placeholder="Cari program..." autocomplete="off">
                                 </div>
                                 <a href="/program/add" class="btn green waves-effect waves-light" title="Tambah Program">
                                     <i class="mdi-content-add left"></i>Tambah Program
@@ -146,7 +150,7 @@
                                 <tbody id="prg-body">
                                     @foreach ($programs as $p)
                                         @php $st = $stats->get($p->name); @endphp
-                                        <tr data-name="{{ strtolower($p->name) }}">
+                                        <tr data-name="{{ strtolower($p->name.' '.$p->description.' '.$p->next_program) }}">
                                             <td><span class="prg-seq">{{ $p->sequence ?? '-' }}</span></td>
                                             <td>
                                                 <div class="prg-name">{{ $p->name }}</div>
