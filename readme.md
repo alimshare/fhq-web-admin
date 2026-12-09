@@ -1,71 +1,119 @@
-<p align="center"><img src="https://laravel.com/assets/img/components/logo-laravel.svg"></p>
+# FHQ Web Admin
 
-<p align="center">
-<a href="https://travis-ci.org/laravel/framework"><img src="https://travis-ci.org/laravel/framework.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://poser.pugx.org/laravel/framework/d/total.svg" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://poser.pugx.org/laravel/framework/v/stable.svg" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://poser.pugx.org/laravel/framework/license.svg" alt="License"></a>
-</p>
+Web admin application for managing the FHQ An-Nashr Islamic education institution: students (santri), teachers (pengajar), study groups (halaqoh), semesters, attendance, finance, new student registration, and report cards (rapor).
 
-## About Laravel
+## Tech Stack
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Laravel 8
+- MySQL
+- Blade templates with Materialize CSS, Vue 2 and jQuery
+- Laravel Mix (Webpack)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Requirements
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- PHP 7.3 or newer
+- Composer
+- MySQL
+- Node.js and npm (to compile assets)
 
-## Learning Laravel
+## Local Setup
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+1. Install dependencies:
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 1100 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost you and your team's skills by digging into our comprehensive video library.
+   ```bash
+   composer install
+   npm install
+   ```
 
-## Laravel Sponsors
+2. Create the environment file and application key:
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   ```
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[British Software Development](https://www.britishsoftware.co)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- [UserInsights](https://userinsights.com)
-- [Fragrantica](https://www.fragrantica.com)
-- [SOFTonSOFA](https://softonsofa.com/)
-- [User10](https://user10.com)
-- [Soumettre.fr](https://soumettre.fr/)
-- [CodeBrisk](https://codebrisk.com)
-- [1Forge](https://1forge.com)
-- [TECPRESSO](https://tecpresso.co.jp/)
-- [Runtime Converter](http://runtimeconverter.com/)
-- [WebL'Agence](https://weblagence.com/)
-- [Invoice Ninja](https://www.invoiceninja.com)
-- [iMi digital](https://www.imi-digital.de/)
-- [Earthlink](https://www.earthlink.ro/)
-- [Steadfast Collective](https://steadfastcollective.com/)
-- [We Are The Robots Inc.](https://watr.mx/)
-- [Understand.io](https://www.understand.io/)
-- [Abdel Elrafa](https://abdelelrafa.com)
+3. Edit `.env`. Set the database credentials (`DB_*`), and put quotes around any value that contains spaces, such as `APP_NAME="Sistem FHQ"`.
 
-## Contributing
+4. Create the tables and default data:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+   ```bash
+   php artisan migrate
+   php artisan db:seed
+   php artisan db:seed --class=TransactionKategoriSeeder
+   ```
 
-## Security Vulnerabilities
+   The seeders do not create a user account.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+5. Prepare storage:
 
-## License
+   ```bash
+   php artisan storage:link
+   mkdir -p storage/export
+   ```
 
-The Laravel framework is open-source software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+   `storage:link` makes uploaded files publicly accessible. `storage/export` is where report cards are generated.
+
+6. Compile assets and start the server:
+
+   ```bash
+   npm run dev
+   php artisan serve
+   ```
+
+## Configuration
+
+| Variable                 | Purpose                                                        |
+|--------------------------|----------------------------------------------------------------|
+| `APP_NAME`               | `HCQ` or `HPQ` selects that institution's report card template. Any other value uses the FHQ template |
+| `AVAILABLE_DAYS`         | Comma-separated days on which halaqoh can be scheduled         |
+| `TAKHOSSUS_IDS`          | Program IDs graded with the Takhassus report card layout       |
+| `DEFAULT_RESET_PASSWORD` | Password assigned when a user's password is reset              |
+
+## Tests
+
+```bash
+vendor/bin/phpunit
+```
+
+Tests run on an in-memory SQLite database, as set in `phpunit.xml`.
+
+## Deployment
+
+1. Upload the code to the server.
+2. Install dependencies. This is required whenever `composer.lock` changes:
+
+   ```bash
+   composer install --no-dev --optimize-autoloader
+   ```
+
+3. Create `.env` with production values, including `APP_ENV=production` and `APP_DEBUG=false`.
+4. Back up the database, then run:
+
+   ```bash
+   php artisan migrate --force
+   php artisan config:clear
+   php artisan view:clear
+   mkdir -p storage/export
+   ```
+
+5. Create the storage link (once):
+
+   ```bash
+   php artisan storage:link
+   ```
+
+### Creating the storage link without terminal access
+
+If your hosting provider doesn't give you a terminal, create the link with the **Cron Jobs** tool in the hosting control panel.
+
+1. Find the full path of the project folder in the hosting file manager, for example `/home/username/public_html/project_folder`.
+2. Check that `public/storage` does not exist yet. If it is a regular folder, back up its contents and remove it first.
+3. Add a new cron job with the command below, replacing `/project_folder` with the full path:
+
+   ```bash
+   ln -s /project_folder/storage/app/public /project_folder/public/storage
+   ```
+
+4. Set it to run every minute (`* * * * *`).
+5. Wait a minute or two, then check in the file manager that `public/storage` has appeared.
+6. **Delete the cron job.** The link only needs to be created once.
