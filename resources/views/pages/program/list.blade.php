@@ -2,13 +2,64 @@
 
 @section('header-script')
 <style type="text/css">
-    table td, table th {
-        border : 1px solid #ddd;
+    .prg-stat { display: flex; align-items: center; padding: 16px 20px; margin: 0 0 20px; border-radius: 2px; }
+    .prg-stat .prg-stat-icon { font-size: 2.4rem; opacity: .85; margin-right: 16px; line-height: 1; }
+    .prg-stat .prg-stat-value { font-size: 1.9rem; font-weight: 500; line-height: 1.1; }
+    .prg-stat .prg-stat-label { font-size: .85rem; opacity: .85; text-transform: uppercase; letter-spacing: .5px; }
+
+    .prg-toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .prg-toolbar h5 { margin: 0; font-size: 1.3rem; }
+    .prg-toolbar .prg-search { flex: 1 1 220px; max-width: 360px; margin: 0; }
+    .prg-toolbar .prg-search input { margin: 0; }
+
+    .prg-table { width: 100%; }
+    .prg-table thead th { font-size: .8rem; text-transform: uppercase; letter-spacing: .5px; color: #607d8b; border-bottom: 2px solid #cfd8dc; }
+    .prg-table tbody tr:hover { background: #f5fbfc; }
+    .prg-table td { vertical-align: middle; }
+    .prg-seq { display: inline-block; min-width: 28px; height: 28px; line-height: 28px; border-radius: 50%; background: #e0f7fa; color: #00838f; text-align: center; font-weight: 500; font-size: .85rem; }
+    .prg-name { font-weight: 500; font-size: 1.05rem; color: #263238; }
+    .prg-desc { color: #90a4ae; font-size: .8rem; }
+    .prg-next { color: #455a64; }
+    .prg-next i { vertical-align: middle; color: #90a4ae; }
+    .prg-count { font-weight: 500; }
+    .prg-count.is-zero { color: #b0bec5; font-weight: 400; }
+    .prg-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: .75rem; font-weight: 500; }
+    .prg-badge.custom { background: #e8f5e9; color: #2e7d32; }
+    .prg-badge.default { background: #eceff1; color: #78909c; }
+    .prg-empty { display: none; text-align: center; padding: 32px 0; color: #90a4ae; }
+
+    @media (max-width: 600px) {
+        .prg-hide-sm { display: none; }
     }
 </style>
 @endsection
 
+@section('footer-script')
+<script>
+    (function () {
+        var input = document.getElementById('prg-search');
+        var rows = document.querySelectorAll('#prg-body tr');
+        var empty = document.getElementById('prg-empty');
+        if (!input) return;
+        input.addEventListener('input', function () {
+            var q = input.value.trim().toLowerCase(), shown = 0;
+            rows.forEach(function (tr) {
+                var match = tr.getAttribute('data-name').indexOf(q) !== -1;
+                tr.style.display = match ? '' : 'none';
+                if (match) shown++;
+            });
+            empty.style.display = shown ? 'none' : 'block';
+        });
+    })();
+</script>
+@endsection
+
 @section('content')
+@php
+    $stats = collect($list)->keyBy('program_name');
+    $totalHalaqoh = collect($list)->sum('halaqoh');
+    $totalPeserta = collect($list)->sum('peserta');
+@endphp
 
         <!--breadcrumbs start-->
         <div id="breadcrumbs-wrapper">
@@ -25,7 +76,6 @@
           </div>
         </div>
         <!--breadcrumbs end-->
-        
 
         <!--start container-->
         <div class="container" style="margin-bottom: 25px">
@@ -35,45 +85,93 @@
                         @include('layouts.materialized.components.alert')
                     </div>
                 </div>
+
+                {{-- Ringkasan semester aktif --}}
                 <div class="row">
-                    @foreach($list as $o)
-                    <div class="col s12 l4">
-                      <div class="card white-text" style="background-color: {{ $o->color }}">
-                        <div class="card-content white-text center-align">
-                          <p class="card-title">{{ $o->program_name }}</p>
-                          <p>{{ $o->halaqoh }} Halaqoh</p>
-                          <p>{{ $o->peserta }} Peserta</p>
+                    <div class="col s12 m4">
+                        <div class="prg-stat cyan darken-2 white-text z-depth-1">
+                            <i class="mdi-social-school prg-stat-icon"></i>
+                            <div>
+                                <div class="prg-stat-value">{{ count($programs) }}</div>
+                                <div class="prg-stat-label">Program</div>
+                            </div>
                         </div>
-                      </div>
                     </div>
-                    @endforeach
+                    <div class="col s12 m4">
+                        <div class="prg-stat teal darken-1 white-text z-depth-1">
+                            <i class="mdi-social-group prg-stat-icon"></i>
+                            <div>
+                                <div class="prg-stat-value">{{ $totalHalaqoh }}</div>
+                                <div class="prg-stat-label">Halaqoh semester aktif</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col s12 m4">
+                        <div class="prg-stat indigo darken-1 white-text z-depth-1">
+                            <i class="mdi-action-account-child prg-stat-icon"></i>
+                            <div>
+                                <div class="prg-stat-value">{{ $totalPeserta }}</div>
+                                <div class="prg-stat-label">Peserta semester aktif</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
+
                 <div class="row">
                     <div class="col s12">
                         <div class="card-panel">
-                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div class="prg-toolbar">
                                 <h5>Daftar Program</h5>
-                                <a href="/program/add" class="btn btn-small green" title="Tambah Program">
-                                    <i class="mdi-content-add left"></i>Tambah
+                                <div class="input-field prg-search">
+                                    <i class="mdi-action-search prefix"></i>
+                                    <input type="text" id="prg-search" placeholder="Cari program...">
+                                </div>
+                                <a href="/program/add" class="btn green waves-effect waves-light" title="Tambah Program">
+                                    <i class="mdi-content-add left"></i>Tambah Program
                                 </a>
                             </div>
-                            <table class="bordered">
+
+                            <table class="prg-table highlight responsive-table">
                                 <thead>
-                                    <tr class="cyan darken-3 white-text">
-                                        <th>Nama Program</th>
-                                        <th>Urutan</th>
+                                    <tr>
+                                        <th style="width: 60px">Urutan</th>
+                                        <th>Program</th>
                                         <th>Program Selanjutnya</th>
-                                        <th>Aksi</th>
+                                        <th class="center-align">Halaqoh</th>
+                                        <th class="center-align">Peserta</th>
+                                        <th class="prg-hide-sm">Template Rapot</th>
+                                        <th class="center-align" style="width: 80px">Aksi</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody id="prg-body">
                                     @foreach ($programs as $p)
-                                        <tr>
-                                            <td>{{ $p->name }}</td>
-                                            <td>{{ $p->sequence }}</td>
-                                            <td>{{ $p->next_program ?? '-' }}</td>
+                                        @php $st = $stats->get($p->name); @endphp
+                                        <tr data-name="{{ strtolower($p->name) }}">
+                                            <td><span class="prg-seq">{{ $p->sequence ?? '-' }}</span></td>
                                             <td>
-                                                <a href="/program/edit/{{ $p->id }}" class="btn btn-small orange" title="Edit Program">
+                                                <div class="prg-name">{{ $p->name }}</div>
+                                                @if ($p->description)
+                                                    <div class="prg-desc">{{ $p->description }}</div>
+                                                @endif
+                                            </td>
+                                            <td class="prg-next">
+                                                @if ($p->next_program)
+                                                    <i class="mdi-navigation-arrow-forward tiny"></i> {{ $p->next_program }}
+                                                @else
+                                                    <span class="grey-text text-lighten-1">&mdash;</span>
+                                                @endif
+                                            </td>
+                                            <td class="center-align"><span class="prg-count {{ ($st->halaqoh ?? 0) ? '' : 'is-zero' }}">{{ $st->halaqoh ?? 0 }}</span></td>
+                                            <td class="center-align"><span class="prg-count {{ ($st->peserta ?? 0) ? '' : 'is-zero' }}">{{ $st->peserta ?? 0 }}</span></td>
+                                            <td class="prg-hide-sm">
+                                                @if ($p->raport_template)
+                                                    <span class="prg-badge custom">Khusus</span>
+                                                @else
+                                                    <span class="prg-badge default">Default</span>
+                                                @endif
+                                            </td>
+                                            <td class="center-align">
+                                                <a href="/program/edit/{{ $p->id }}" class="btn-floating btn-small waves-effect waves-light orange tooltipped" data-position="left" data-tooltip="Edit Program">
                                                     <i class="mdi-editor-mode-edit"></i>
                                                 </a>
                                             </td>
@@ -81,6 +179,7 @@
                                     @endforeach
                                 </tbody>
                             </table>
+                            <div id="prg-empty" class="prg-empty">Tidak ada program yang cocok dengan pencarian.</div>
                         </div>
                     </div>
                 </div>
@@ -89,4 +188,3 @@
         <!--end container-->
 
 @endsection
-
