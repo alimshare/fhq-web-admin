@@ -48,6 +48,28 @@
                                             <input class="file-path validate" type="text" placeholder="Choose an image">
                                         </div>
                                     </div>
+                                    <div id="file-upload-field" @if($setting->type !== 'file') style="display: none" @endif>
+                                        <div class="file-field input-field">
+                                            <div class="btn">
+                                                <span>Upload file</span>
+                                                <input type="file" name="file" accept=".docx">
+                                            </div>
+                                            <div class="file-path-wrapper">
+                                                <input class="file-path validate" type="text" placeholder="Choose a .docx file">
+                                            </div>
+                                        </div>
+                                        @error('file')
+                                            <span class="red-text">{{ $message }}</span>
+                                        @enderror
+                                        @if($setting->type === 'file' && $setting->value)
+                                            <p>
+                                                File saat ini: <a href="{{ route('settings.download', $setting) }}">unduh</a>
+                                            </p>
+                                            <p>
+                                                <label><input type="checkbox" name="remove_file" value="1"><span>Hapus file (kembali ke default bawaan)</span></label>
+                                            </p>
+                                        @endif
+                                    </div>
                                     @error('image')
                                         <span class="red-text">{{ $message }}</span>
                                     @enderror
@@ -63,6 +85,7 @@
                                             <option value="bool" {{ $setting->type == 'bool' ? 'selected' : '' }}>Boolean</option>
                                             <option value="json" {{ $setting->type == 'json' ? 'selected' : '' }}>JSON</option>
                                             <option value="image" {{ $setting->type == 'image' ? 'selected' : '' }}>Image</option>
+                                            <option value="file" {{ $setting->type == 'file' ? 'selected' : '' }}>File (.docx)</option>
                                         </select>
                                         <label>Type</label>
                                     </div>
@@ -81,10 +104,12 @@
                                     document.addEventListener('DOMContentLoaded', function () {
                                         var settingType = document.querySelector('select[name="type"]');
                                         var imageUploadField = document.getElementById('image-upload-field');
+                                        var fileUploadField = document.getElementById('file-upload-field');
 
                                         if (settingType && imageUploadField) {
                                             settingType.addEventListener('change', function () {
                                                 imageUploadField.style.display = settingType.value === 'image' ? '' : 'none';
+                                                fileUploadField.style.display = settingType.value === 'file' ? '' : 'none';
                                             });
                                         }
                                     });

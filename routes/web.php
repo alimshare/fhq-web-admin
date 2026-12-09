@@ -15,6 +15,7 @@ use App\Http\Controllers\AbsensiController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\TransactionKategoriController;
 use App\Http\Controllers\HalaqohController;
+use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SantriController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -175,6 +176,7 @@ Route::group(['middleware' => []], function () {
 	/**
 	 * Settings
 	 */
+	Route::get('settings/{setting}/download', [SettingController::class, 'download'])->name('settings.download');
 	Route::resource('settings', 'SettingController');
 
 	/**

@@ -51,6 +51,13 @@ class SettingsTableSeeder extends Seeder
                 'description' => 'Path to the favicon'
             ],
             [
+                'key' => 'raport_template_default',
+                'value' => null,
+                'type' => 'file',
+                'group' => 'raport',
+                'description' => 'Template rapot (.docx) default untuk semua program. Kosongkan untuk memakai template bawaan.'
+            ],
+            [
                 'key' => 'primary_color',
                 'value' => '#2196F3',
                 'type' => 'string',
