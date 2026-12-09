@@ -120,6 +120,8 @@ Route::group(['middleware' => []], function () {
 	Route::post('program/save', 'ProgramController@save')->name('program.save')->middleware(['permission:list-program']);
 	Route::get('program/template/{id}', [ProgramController::class, 'downloadTemplate'])->name('program.template')->middleware(['permission:list-program']);
 	Route::get('program/template-default/{id}', [ProgramController::class, 'downloadDefaultTemplate'])->name('program.template.default')->middleware(['permission:list-program']);
+	Route::post('program/default-raport', [ProgramController::class, 'saveDefaultRaport'])->name('program.default.raport')->middleware(['permission:list-program']);
+	Route::post('program/default-infaq', [ProgramController::class, 'saveDefaultInfaq'])->name('program.default.infaq')->middleware(['permission:list-program']);
 
 	/**
 	 * Halaqoh

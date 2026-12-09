@@ -14,8 +14,10 @@
     .prg-form .prg-tpl-status.default { background: #eceff1; color: #78909c; }
     .prg-form .prg-tpl-links a { margin-right: 16px; font-size: .9rem; }
     .prg-form .prg-tpl-links i { vertical-align: middle; font-size: 1.1rem; }
-    .prg-form details summary { cursor: pointer; color: #00838f; font-size: .9rem; margin-top: 12px; }
-    .prg-form details code { background: #eceff1; padding: 1px 6px; border-radius: 3px; font-size: .8rem; display: inline-block; margin: 2px 2px; }
+    .prg-form .prg-ph { margin-top: 16px; padding: 12px 14px; background: #fafbfc; border: 1px solid #eceff1; border-radius: 4px; }
+    .prg-form .prg-ph-title { color: #00838f; font-size: .9rem; font-weight: 500; margin-bottom: 6px; }
+    .prg-form .prg-ph-title i { vertical-align: middle; margin-right: 4px; }
+    .prg-form .prg-ph code { background: #eceff1; padding: 1px 6px; border-radius: 3px; font-size: .8rem; display: inline-block; margin: 2px 2px; }
 </style>
 @endsection
 @section('footer-script')
@@ -61,6 +63,12 @@
                                 </select>
                                 <label for="next_program_id">Program Selanjutnya</label>
                             </div>
+                            <div class="input-field col s12">
+                                <input type="number" id="infaq" name="infaq" value="{{ old('infaq', $program->infaq !== null ? (int) $program->infaq : '') }}" min="0" step="1000" placeholder="Default: Rp {{ number_format($defaultInfaq, 0, ',', '.') }}">
+                                <label for="infaq" class="active">Infaq (Rp) &mdash; override</label>
+                                <span class="helper-text grey-text">Kosongkan untuk memakai infaq default (Rp {{ number_format($defaultInfaq, 0, ',', '.') }}).</span>
+                                @error('infaq') <span class="red-text">{{ $message }}</span> @enderror
+                            </div>
                             <div class="col s12" style="margin-top: 1.2rem">
                                 <div class="switch">
                                     <label>
@@ -105,15 +113,15 @@
                             </p>
                         @endif
 
-                        <details>
-                            <summary>Daftar placeholder yang tersedia</summary>
-                            <div style="margin-top: 8px">
+                        <div class="prg-ph">
+                            <div class="prg-ph-title"><i class="mdi-action-info-outline"></i> Placeholder yang tersedia</div>
+                            <div>
                                 @foreach (['santri_name','nis','program_name','semester_name','nilai_uts_teori','nilai_uts_praktek','nilai_uas_teori','nilai_uas_praktek','kehadiran','khatam','catatan','status','pengajar_name','program_next','date'] as $ph)
                                     <code>${{ '{'.$ph.'}' }}</code>
                                 @endforeach
-                                <p class="grey-text" style="font-size: .8rem">Unduh template default sebagai contoh penggunaan.</p>
                             </div>
-                        </details>
+                            <p class="grey-text" style="font-size: .8rem; margin: 8px 0 0">Tulis placeholder persis seperti di atas di dalam dokumen Word. Unduh template default sebagai contoh penggunaan.</p>
+                        </div>
                     </div>
 
                     <div class="prg-actions">

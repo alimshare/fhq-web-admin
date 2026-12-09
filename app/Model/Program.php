@@ -17,6 +17,16 @@ class Program extends Model
        
     protected $casts = ['is_takhassus' => 'boolean'];
 
+    /** Infaq efektif: override program jika diisi, jika tidak pakai default dari Settings. */
+    public function effectiveInfaq($default = null)
+    {
+        if ($this->infaq !== null) {
+            return (float) $this->infaq;
+        }
+
+        return (float) ($default ?? \App\Setting::get('default_infaq', 0));
+    }
+
     /**
      * Apakah program memakai penilaian ala Takhassus.
      * Memakai flag is_takhassus; env TAKHOSSUS_IDS dan nama "TAKHASSUS" tetap jadi fallback.

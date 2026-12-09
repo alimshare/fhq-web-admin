@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Model\Program;
+use App\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\{DB, Cache, Storage};
 
@@ -35,6 +36,8 @@ class ProgramController extends Controller
 
         $this->data['list'] = (Object) $program;
         $this->data['programs'] = Program::orderBy('sequence')->get();
+        $this->data['defaultInfaq'] = (float) Setting::get('default_infaq', 0);
+        $this->data['defaultRaport'] = Setting::where('key', 'raport_template_default')->first();
 
         return view('pages.program.list', $this->data);
     }
@@ -42,6 +45,7 @@ class ProgramController extends Controller
     public function add()
     {
         $this->data['programs'] = Program::orderBy('sequence')->get();
+        $this->data['defaultInfaq'] = (float) Setting::get('default_infaq', 0);
         return view('pages.program.add', $this->data);
     }
 
@@ -58,7 +62,7 @@ class ProgramController extends Controller
         $program->name = $request->input('name');
         $program->sequence = $request->input('sequence');
         $program->description = $request->input('description');
-        $program->infaq = $request->input('infaq', 0);
+        $program->infaq = $request->filled('infaq') ? $request->input('infaq') : null;
         $program->is_takhassus = $request->boolean('is_takhassus');
         $program->next_program_id = $request->input('next_program_id');
 
@@ -88,6 +92,7 @@ class ProgramController extends Controller
             return redirect('program');
         }
         $this->data['programs'] = Program::where('id', '!=', $id)->orderBy('sequence')->get();
+        $this->data['defaultInfaq'] = (float) Setting::get('default_infaq', 0);
         return view('pages.program.form', $this->data);
     }
 
@@ -102,11 +107,13 @@ class ProgramController extends Controller
 
         $request->validate([
             'raport_template' => 'nullable|file|mimes:docx|max:5120',
+            'infaq' => 'nullable|numeric|min:0',
         ]);
 
         $program->next_program_id = $request->input('next_program_id');
         $program->next_program    = null;
         $program->is_takhassus    = $request->boolean('is_takhassus');
+        $program->infaq           = $request->filled('infaq') ? $request->input('infaq') : null;
 
         if ($request->hasFile('raport_template')) {
             $this->deleteRaportTemplate($program);
@@ -134,6 +141,44 @@ class ProgramController extends Controller
         }
 
         return redirect('program')->with('alert', ['message' => $message, 'type' => $messageType]);
+    }
+
+    public function saveDefaultRaport(Request $request)
+    {
+        $request->validate(['raport_template_default' => 'nullable|file|mimes:docx|max:5120']);
+
+        $setting = Setting::firstOrCreate(
+            ['key' => 'raport_template_default'],
+            ['type' => 'file', 'group' => 'raport', 'description' => 'Template rapot (.docx) default untuk semua program.']
+        );
+
+        if ($request->hasFile('raport_template_default')) {
+            if ($setting->value) {
+                Storage::delete($setting->value);
+            }
+            $setting->value = $request->file('raport_template_default')->store('template/settings');
+        } elseif ($request->boolean('remove_default_raport')) {
+            if ($setting->value) {
+                Storage::delete($setting->value);
+            }
+            $setting->value = null;
+        } else {
+            return redirect('program')->with('alert', ['message' => 'Tidak ada perubahan template default', 'type' => 'warning']);
+        }
+
+        $setting->type = 'file';
+        $setting->save();
+
+        return redirect('program')->with('alert', ['message' => 'Template rapot default berhasil disimpan', 'type' => 'success']);
+    }
+
+    public function saveDefaultInfaq(Request $request)
+    {
+        $request->validate(['default_infaq' => 'required|numeric|min:0']);
+
+        Setting::set('default_infaq', (int) $request->input('default_infaq'), 'int', 'keuangan', 'Infaq default per peserta untuk semua program (dapat di-override per program).');
+
+        return redirect('program')->with('alert', ['message' => 'Infaq default berhasil disimpan', 'type' => 'success']);
     }
 
     public function downloadTemplate($id)

@@ -28,6 +28,20 @@
     .prg-badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: .75rem; font-weight: 500; }
     .prg-badge.custom { background: #e8f5e9; color: #2e7d32; }
     .prg-badge.default { background: #eceff1; color: #78909c; }
+    .prg-bc-action { position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); }
+    .prg-bc-action #prg-defaults-toggle { display: block; width: 40px; height: 40px; }
+    .prg-bc-action #prg-defaults-toggle i { font-size: 1.5rem; line-height: 40px; }
+    #prg-defaults { display: flex; flex-wrap: wrap; }
+    .prg-default { display: flex; }
+    .prg-default .card-panel { flex: 1; margin-top: 0; }
+    .prg-default h6 { display: flex; align-items: center; margin: 0 0 4px; font-size: 1.05rem; font-weight: 500; color: #00838f; }
+    .prg-default h6 i { margin-right: 8px; }
+    .prg-default .prg-hint { margin: 0 0 14px; color: #90a4ae; font-size: .82rem; }
+    .prg-default .prg-inline { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+    .prg-default .prg-inline .input-field { flex: 1 1 160px; margin: 0; }
+    .prg-default .file-field { margin: 0; }
+    .prg-default .prg-tpl-links a { margin-right: 14px; font-size: .88rem; }
+    .prg-default .prg-tpl-links i { vertical-align: middle; font-size: 1.1rem; }
     .prg-empty { display: none; text-align: center; padding: 32px 0; color: #90a4ae; }
 
     @media (max-width: 600px) {
@@ -42,6 +56,18 @@
         var input = document.getElementById('prg-search');
         var rows = document.querySelectorAll('#prg-body tr');
         var empty = document.getElementById('prg-empty');
+        var toggle = document.getElementById('prg-defaults-toggle');
+        var defaults = document.getElementById('prg-defaults');
+        if (toggle && defaults) {
+            toggle.addEventListener('click', function (e) {
+                e.preventDefault();
+                var open = defaults.style.display === 'none';
+                defaults.style.display = open ? '' : 'none';
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                toggle.classList.toggle('orange', open);
+                toggle.classList.toggle('cyan', !open);
+            });
+        }
         if (!input) return;
         function filter() {
             var q = input.value.trim().toLowerCase(), shown = 0;
@@ -69,7 +95,12 @@
         <div id="breadcrumbs-wrapper">
           <div class="container">
             <div class="row">
-              <div class="col s12">
+              <div class="col s12" style="position: relative">
+                <div class="prg-bc-action">
+                    <a href="#" id="prg-defaults-toggle" class="btn-floating btn-small waves-effect waves-light {{ $errors->any() ? 'orange darken-2' : 'cyan darken-2' }} tooltipped" data-position="left" data-tooltip="Pengaturan default (template rapot &amp; infaq)" aria-expanded="{{ $errors->any() ? 'true' : 'false' }}">
+                        <i class="mdi-action-settings"></i>
+                    </a>
+                </div>
                 <h5 class="breadcrumbs-title">Program</h5>
                 <ol class="breadcrumbs">
                     <li><a href="/" class="cyan-text">Dashboard</a></li>
@@ -87,6 +118,51 @@
                 <div class="row">
                     <div class="col s12">
                         @include('layouts.materialized.components.alert')
+                    </div>
+                </div>
+
+                {{-- Pengaturan default (disembunyikan, buka lewat ikon cogs) --}}
+                <div class="row" id="prg-defaults" style="{{ $errors->any() ? '' : 'display: none' }}">
+                    <div class="col s12 m6 prg-default">
+                        <div class="card-panel">
+                            <h6><i class="mdi-editor-insert-drive-file"></i>Template Rapot Default</h6>
+                            <p class="prg-hint">Dipakai semua program yang belum punya template khusus. Jika kosong, dipakai template bawaan sistem.</p>
+                            <form action="{{ route('program.default.raport') }}" method="POST" enctype="multipart/form-data">
+                                @csrf
+                                <div class="prg-tpl-links" style="margin-bottom: 10px">
+                                    @if ($defaultRaport && $defaultRaport->value)
+                                        <span class="prg-badge custom">Terunggah</span>
+                                        <a href="{{ route('settings.download', $defaultRaport) }}"><i class="mdi-file-file-download"></i> Unduh</a>
+                                        <label><input type="checkbox" name="remove_default_raport" value="1"><span>Hapus</span></label>
+                                    @else
+                                        <span class="prg-badge default">Bawaan sistem</span>
+                                    @endif
+                                </div>
+                                <div class="prg-inline">
+                                    <div class="file-field input-field">
+                                        <div class="btn btn-small cyan darken-2 waves-effect waves-light"><span>Pilih .docx</span><input type="file" name="raport_template_default" accept=".docx"></div>
+                                        <div class="file-path-wrapper"><input class="file-path validate" type="text" placeholder="Maks 5MB"></div>
+                                    </div>
+                                    <button type="submit" class="btn btn-small green waves-effect waves-light"><i class="mdi-content-save left"></i>Simpan</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    <div class="col s12 m6 prg-default">
+                        <div class="card-panel">
+                            <h6><i class="mdi-editor-attach-money"></i>Infaq Default</h6>
+                            <p class="prg-hint">Infaq per peserta untuk semua program. Setiap program dapat menimpanya di halaman edit.</p>
+                            <form action="{{ route('program.default.infaq') }}" method="POST">
+                                @csrf
+                                <div class="prg-inline">
+                                    <div class="input-field">
+                                        <input type="number" id="default_infaq" name="default_infaq" value="{{ old('default_infaq', (int) $defaultInfaq) }}" min="0" step="1000" required>
+                                        <label for="default_infaq" class="active">Infaq (Rp)</label>
+                                    </div>
+                                    <button type="submit" class="btn btn-small green waves-effect waves-light"><i class="mdi-content-save left"></i>Simpan</button>
+                                </div>
+                            </form>
+                        </div>
                     </div>
                 </div>
 
@@ -143,6 +219,7 @@
                                         <th>Program Selanjutnya</th>
                                         <th class="center-align">Halaqoh</th>
                                         <th class="center-align">Peserta</th>
+                                        <th class="right-align">Infaq</th>
                                         <th class="prg-hide-sm">Template Rapot</th>
                                         <th class="center-align" style="width: 80px">Aksi</th>
                                     </tr>
@@ -167,6 +244,12 @@
                                             </td>
                                             <td class="center-align"><span class="prg-count {{ ($st->halaqoh ?? 0) ? '' : 'is-zero' }}">{{ $st->halaqoh ?? 0 }}</span></td>
                                             <td class="center-align"><span class="prg-count {{ ($st->peserta ?? 0) ? '' : 'is-zero' }}">{{ $st->peserta ?? 0 }}</span></td>
+                                            <td class="right-align">
+                                                Rp {{ number_format($p->effectiveInfaq($defaultInfaq), 0, ',', '.') }}
+                                                @if ($p->infaq === null)
+                                                    <div class="prg-desc">default</div>
+                                                @endif
+                                            </td>
                                             <td class="prg-hide-sm">
                                                 @if ($p->raport_template)
                                                     <span class="prg-badge custom">Khusus</span>

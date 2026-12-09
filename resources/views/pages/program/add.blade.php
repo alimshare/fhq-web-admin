@@ -74,8 +74,9 @@
                         <p class="prg-section-hint">Infaq per peserta dan program lanjutan setelah naik tingkat.</p>
                         <div class="row" style="margin-bottom: 0">
                             <div class="input-field col s12 m6">
-                                <input type="number" id="infaq" name="infaq" value="{{ old('infaq', 0) }}" min="0">
-                                <label for="infaq">Infaq (Rp)</label>
+                                <input type="number" id="infaq" name="infaq" value="{{ old('infaq') }}" min="0" step="1000" placeholder="Default: Rp {{ number_format($defaultInfaq, 0, ',', '.') }}">
+                                <label for="infaq" class="active">Infaq (Rp) &mdash; override</label>
+                                <span class="helper-text grey-text">Kosongkan untuk memakai infaq default (Rp {{ number_format($defaultInfaq, 0, ',', '.') }}).</span>
                                 @error('infaq') <span class="red-text">{{ $message }}</span> @enderror
                             </div>
                             <div class="input-field col s12 m6">
