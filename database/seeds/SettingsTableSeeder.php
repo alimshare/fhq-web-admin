@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Setting;
+use App\Support\DaftarUlangSetting;
 use Illuminate\Database\Seeder;
 
 class SettingsTableSeeder extends Seeder
@@ -41,6 +42,17 @@ class SettingsTableSeeder extends Seeder
                 'description' => 'Template rapot (.docx) default untuk semua program. Kosongkan untuk memakai template bawaan.'
             ],
         ];
+
+        // Pengaturan Daftar Ulang (form DU publik) -> App\Support\DaftarUlangSetting
+        foreach (DaftarUlangSetting::definitions() as $key => [$label, $type, $default]) {
+            $settings[] = [
+                'key' => $key,
+                'value' => (string) $default,
+                'type' => $type === 'int' ? 'int' : 'string',
+                'group' => DaftarUlangSetting::GROUP,
+                'description' => $label,
+            ];
+        }
 
         // firstOrCreate: aman dijalankan ulang dan tidak menimpa nilai yang sudah diubah admin
         foreach ($settings as $setting) {

@@ -8,6 +8,7 @@ use App\Model\Santri;
 use App\Model\Semester;
 use App\Model\View\ViewHalaqoh;
 use App\Model\View\ViewPeserta;
+use App\Support\DaftarUlangSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -145,6 +146,7 @@ class PublicController extends Controller
     {
         $data = [];
         $data['semester'] = $semester;
+        $data['du'] = DaftarUlangSetting::values();
 
         $validHash = env('PSB_SECURITY_HASH', sha1('fhq.38.du'));
 
@@ -259,6 +261,12 @@ class PublicController extends Controller
 
             /** Submit Daftar Ulang Form */
             if (isset($request->confirm)) {
+
+                // Cuti berlaku untuk keduanya: pilihan hari CUTI => jenis KBM CUTI (dan sebaliknya).
+                // Jenis KBM di-disable di form saat hari = CUTI sehingga tidak ikut terkirim.
+                if ($request->input('hari') === 'CUTI' || $request->input('jenis_kbm') === 'CUTI') {
+                    $request->merge(['hari' => 'CUTI', 'jenis_kbm' => 'CUTI']);
+                }
 
                 $validatedData = $request->validate([
                     "peserta_id" => "bail|required",

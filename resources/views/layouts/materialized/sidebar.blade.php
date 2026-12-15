@@ -89,6 +89,7 @@
                                     @if(env('ENABLE_MENU_PSB', true))
                                     <li><a href="{{ route('psb') }}">Daftar Calon Santri</a></li>
                                     @endif
+                                    <li><a href="{{ route('du.pengaturan') }}">Pengaturan Daftar Ulang</a></li>
                                 </ul>
                             </div>
                         </li>

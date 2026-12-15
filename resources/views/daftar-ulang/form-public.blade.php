@@ -293,7 +293,7 @@
                             <div class="row" style="margin-bottom: 1em">
                                 <div class="three columns"><label>Bukti Daftar Ulang</label></div>
                                 <div class="nine columns">
-                                    <p>Infaq daftar ulang = <b>Rp 100.039</b></p>
+                                    <p>Infaq daftar ulang = <b>{{ \App\Support\DaftarUlangSetting::rupiah($du['du_infaq_minimal']) }}</b></p>
 
                                     Transfer ke rekening:
                                     <table style="margin-top: 0; margin-bottom:1rem" class="table table-bordered w-full">
@@ -317,12 +317,13 @@
                                     <a href="https://wa.me/6285772710207?text=Assalamualaykum kak, saya ingin mengajukan penundaan / pengurangan infaq (*Santri Sosial*) ..."
                                         style="text-decoration: none">Hubungi Admin</a></p>
 
-                                    <div class="box-penting">Bagi kelas Tahsin / Tahfizh Dewasa jika melunasi infaq pendidikan
-                                        sebelum tanggal <b>01 Januari 2026</b>, mendapat potongan <b>Rp. 150.000</b>,
-                                        sehingga cukup melunasi <b>Rp. 700.000</b> </div>
-                                    
-                                    <div class="box-penting">Bagi kelas Anak mendapat potongan <b>Rp. 50.000</b>,
-                                        jika orang tua menjadi santri dewasa, sehingga cukup melunasi <b>Rp. 450.000</b> </div>
+                                    @if (!empty($du['du_notifikasi_1']))
+                                    <div class="box-penting">{!! $du['du_notifikasi_1'] !!}</div>
+                                    @endif
+
+                                    @if (!empty($du['du_notifikasi_2']))
+                                    <div class="box-penting">{!! $du['du_notifikasi_2'] !!}</div>
+                                    @endif
 
                                     <input type="file" name="upload" id="upload" accept="image/*" data-target="preview" onchange="loadFile(event, this)" required>
                                     
@@ -351,27 +352,31 @@
                 <table class="w-full table-bordered td-p-1" style="margin-bottom: 0px; font-size: 0.8em">
                     <tr>
                         <td>Tahsin / Tahfizh Dewasa</td>
-                        <td>Rp. 850.000 (<span class="text-red">*</span>)</td>
+                        <td>{{ \App\Support\DaftarUlangSetting::rupiah($du['du_infaq_dewasa']) }} @if (!empty($du['du_promo_dewasa']))(<span class="text-red">*</span>)@endif</td>
                     </tr>
                     <tr>
                         <td>Tahsin / Tahfizh Anak</td>
-                        <td>Rp. 500.000 (<span class="text-red">**</span>)</td>
+                        <td>{{ \App\Support\DaftarUlangSetting::rupiah($du['du_infaq_anak']) }} @if (!empty($du['du_promo_anak']))(<span class="text-red">**</span>)@endif</td>
                     </tr>
                     <tr>
                         <td>Bahasa Arab</td>
-                        <td>Rp. 500.000</td>
+                        <td>{{ \App\Support\DaftarUlangSetting::rupiah($du['du_infaq_bahasa_arab']) }}</td>
                     </tr>
                 </table>
 
+                @if (!empty($du['du_promo_dewasa']))
                 <span class="text-red" style="font-size: 1.2em">*</span>) 
-                <small>Potongan Rp. 150.000,- bagi kelas Tahsin / Tahfizh Dewasa jika melunasi infaq pendidikan sebelum tanggal <b>01 Januari 2026</b></small>
+                <small>{!! $du['du_promo_dewasa'] !!}</small>
                 <br>
+                @endif
+                @if (!empty($du['du_promo_anak']))
                 <span class="text-red" style="font-size: 1.2em">**</span>) 
-                <small>Potongan Rp. 50.000,- bagi Santri Anak jika orang tua menjadi santri dewasa</small>
+                <small>{!! $du['du_promo_anak'] !!}</small>
+                @endif
 
                 </p>
                 <p>
-                    Infaq daftar ulang minimal <b>Rp 100.039</b> <br>
+                    Infaq daftar ulang minimal <b>{{ \App\Support\DaftarUlangSetting::rupiah($du['du_infaq_minimal']) }}</b> <br>
                     <small style="font-size: 0.8em">Infaq Daftar Ulang sudah termasuk dalam Infaq Pendidikan.</small>
                     {{-- <span class="text-red" style="font-size: 1.2em">*</span>) <small>Angsuran awal infaq
                         pendidikan semester berikutnya.</small> --}}
@@ -390,6 +395,20 @@
 
     <script>
 
+        // Hari = CUTI => jenis KBM otomatis CUTI dan tidak bisa diubah
+        document.querySelectorAll('input[name="hari"]').forEach(function (hari) {
+            hari.addEventListener('change', function () {
+                var cuti = this.value === 'CUTI';
+                document.querySelectorAll('input[name="jenis_kbm"]').forEach(function (kbm) {
+                    kbm.disabled = cuti;
+                    if (cuti) {
+                        kbm.checked = kbm.value === 'CUTI';
+                    } else if (kbm.value === 'CUTI' && kbm.checked) {
+                        kbm.checked = false;
+                    }
+                });
+            });
+        });
 
         const loadFile = (event, elem) => {
             var target = elem.getAttribute("data-target");

@@ -8,6 +8,7 @@ use App\Model\Daftar\CalonSantri;
 use App\Model\DaftarUlang;
 use App\Model\Semester;
 use App\Model\View\ViewPeserta;
+use App\Support\DaftarUlangSetting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
@@ -124,6 +125,27 @@ class PSBController extends Controller
     }
 
     function daftarUlangSummary(Request $request) {}
+
+    function pengaturanDaftarUlang()
+    {
+        return view('pages.psb.daftar-ulang.pengaturan', [
+            'definitions' => DaftarUlangSetting::definitions(),
+            'values' => DaftarUlangSetting::values(),
+        ]);
+    }
+
+    function savePengaturanDaftarUlang(Request $request)
+    {
+        $rules = [];
+        foreach (DaftarUlangSetting::definitions() as $key => [$label, $type, $default]) {
+            $rules[$key] = $type === 'int' ? 'required|integer|min:0' : 'nullable|string|max:1000';
+        }
+        $request->validate($rules);
+
+        DaftarUlangSetting::save($request->only(array_keys($rules)));
+
+        return redirect()->route('du.pengaturan')->with('alert', ['message' => 'Pengaturan Daftar Ulang berhasil disimpan', 'type' => 'success']);
+    }
 
     function verify($id) {
         $o = DaftarUlang::find($id);
