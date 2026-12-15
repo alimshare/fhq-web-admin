@@ -58,6 +58,13 @@ class SettingsTableSeeder extends Seeder
                 'description' => 'Template rapot (.docx) default untuk semua program. Kosongkan untuk memakai template bawaan.'
             ],
             [
+                'key' => 'default_infaq',
+                'value' => '0',
+                'type' => 'int',
+                'group' => 'keuangan',
+                'description' => 'Infaq default per peserta untuk semua program (dapat di-override per program).'
+            ],
+            [
                 'key' => 'primary_color',
                 'value' => '#2196F3',
                 'type' => 'string',
@@ -157,8 +164,9 @@ class SettingsTableSeeder extends Seeder
             ]
         ];
 
+        // firstOrCreate: aman dijalankan ulang dan tidak menimpa nilai yang sudah diubah admin
         foreach ($settings as $setting) {
-            Setting::create($setting);
+            Setting::firstOrCreate(['key' => $setting['key']], $setting);
         }
     }
 }
