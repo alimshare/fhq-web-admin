@@ -104,7 +104,7 @@ class SettingController extends Controller
             if ($request->hasFile('file')) {
                 $this->deleteStoredFile($setting);
                 $data['value'] = $request->file('file')->store('template/settings');
-            } elseif ($request->boolean('remove_file')) {
+            } elseif (filter_var($request->input('remove_file'), FILTER_VALIDATE_BOOLEAN)) {
                 $this->deleteStoredFile($setting);
                 $data['value'] = null;
             } else {

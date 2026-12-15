@@ -139,7 +139,7 @@ class FinanceController extends Controller
             // Ganti lampiran lama bila ada.
             $this->deleteAttachment($transaction);
             $data['attachment'] = $request->file('attachment')->store(self::ATTACHMENT_DIR, 'public');
-        } elseif ($request->boolean('remove_attachment')) {
+        } elseif (filter_var($request->input('remove_attachment'), FILTER_VALIDATE_BOOLEAN)) {
             $this->deleteAttachment($transaction);
             $data['attachment'] = null;
         }

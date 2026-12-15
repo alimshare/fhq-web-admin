@@ -63,7 +63,7 @@ class ProgramController extends Controller
         $program->sequence = $request->input('sequence');
         $program->description = $request->input('description');
         $program->infaq = $request->filled('infaq') ? $request->input('infaq') : null;
-        $program->is_takhassus = $request->boolean('is_takhassus');
+        $program->is_takhassus = filter_var($request->input('is_takhassus'), FILTER_VALIDATE_BOOLEAN);
         $program->next_program_id = $request->input('next_program_id');
 
         if ($program->next_program_id) {
@@ -112,14 +112,14 @@ class ProgramController extends Controller
 
         $program->next_program_id = $request->input('next_program_id');
         $program->next_program    = null;
-        $program->is_takhassus    = $request->boolean('is_takhassus');
+        $program->is_takhassus    = filter_var($request->input('is_takhassus'), FILTER_VALIDATE_BOOLEAN);
         $program->infaq           = $request->filled('infaq') ? $request->input('infaq') : null;
 
         if ($request->hasFile('raport_template')) {
             $this->deleteRaportTemplate($program);
             $program->raport_template = $request->file('raport_template')
                 ->storeAs('template/program', 'program_'.$program->id.'_'.time().'.docx');
-        } elseif ($request->boolean('remove_raport_template')) {
+        } elseif (filter_var($request->input('remove_raport_template'), FILTER_VALIDATE_BOOLEAN)) {
             $this->deleteRaportTemplate($program);
             $program->raport_template = null;
         }
@@ -157,7 +157,7 @@ class ProgramController extends Controller
                 Storage::delete($setting->value);
             }
             $setting->value = $request->file('raport_template_default')->store('template/settings');
-        } elseif ($request->boolean('remove_default_raport')) {
+        } elseif (filter_var($request->input('remove_default_raport'), FILTER_VALIDATE_BOOLEAN)) {
             if ($setting->value) {
                 Storage::delete($setting->value);
             }
