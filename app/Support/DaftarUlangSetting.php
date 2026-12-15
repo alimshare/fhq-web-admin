@@ -24,11 +24,11 @@ class DaftarUlangSetting
             'du_infaq_bahasa_arab' => ['Daftar Ulang Bahasa Arab', 'int', 500000],
             'du_infaq_minimal' => ['Minimal Daftar Ulang', 'int', 100039],
             'du_notifikasi_1' => ['Notifikasi Utama #1', 'html',
-                'Bagi kelas Tahsin / Tahfizh Dewasa jika melunasi infaq pendidikan sebelum tanggal <b>01 Januari 2026</b>, mendapat potongan <b>Rp. 150.000</b>, sehingga cukup melunasi <b>Rp. 700.000</b>'],
+                'Bagi kelas Tahsin / Tahfizh Dewasa jika melunasi infaq pendidikan sebelum tanggal <b>01 Januari 2027</b>, mendapat potongan <b>Rp. 150.000</b>, sehingga cukup melunasi <b>Rp. 700.000</b>'],
             'du_notifikasi_2' => ['Notifikasi Utama #2', 'html',
                 'Bagi kelas Anak mendapat potongan Rp. 50.000, jika orang tua menjadi santri dewasa, sehingga cukup melunasi Rp. 450.000'],
             'du_promo_dewasa' => ['Promo DU Dewasa', 'html',
-                'Potongan Rp. 150.000,- bagi kelas Tahsin / Tahfizh Dewasa jika melunasi infaq pendidikan sebelum tanggal 01 Januari 2026'],
+                'Potongan Rp. 150.000,- bagi kelas Tahsin / Tahfizh Dewasa jika melunasi infaq pendidikan sebelum tanggal 01 Januari 2027'],
             'du_promo_anak' => ['Promo DU Anak', 'html',
                 'Potongan Rp. 50.000,- bagi Santri Anak jika orang tua menjadi santri dewasa'],
         ];
