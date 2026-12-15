@@ -3,8 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Model\Program;
+use App\Setting;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{DB, Cache};
+use Illuminate\Support\Facades\{DB, Cache, Storage};
 
 class ProgramController extends Controller
 {
@@ -35,6 +36,8 @@ class ProgramController extends Controller
 
         $this->data['list'] = (Object) $program;
         $this->data['programs'] = Program::orderBy('sequence')->get();
+        $this->data['defaultInfaq'] = (float) Setting::get('default_infaq', 0);
+        $this->data['defaultRaport'] = Setting::where('key', 'raport_template_default')->first();
 
         return view('pages.program.list', $this->data);
     }
@@ -42,6 +45,7 @@ class ProgramController extends Controller
     public function add()
     {
         $this->data['programs'] = Program::orderBy('sequence')->get();
+        $this->data['defaultInfaq'] = (float) Setting::get('default_infaq', 0);
         return view('pages.program.add', $this->data);
     }
 
@@ -58,7 +62,8 @@ class ProgramController extends Controller
         $program->name = $request->input('name');
         $program->sequence = $request->input('sequence');
         $program->description = $request->input('description');
-        $program->infaq = $request->input('infaq', 0);
+        $program->infaq = $request->filled('infaq') ? $request->input('infaq') : null;
+        $program->is_takhassus = filter_var($request->input('is_takhassus'), FILTER_VALIDATE_BOOLEAN);
         $program->next_program_id = $request->input('next_program_id');
 
         if ($program->next_program_id) {
@@ -87,6 +92,7 @@ class ProgramController extends Controller
             return redirect('program');
         }
         $this->data['programs'] = Program::where('id', '!=', $id)->orderBy('sequence')->get();
+        $this->data['defaultInfaq'] = (float) Setting::get('default_infaq', 0);
         return view('pages.program.form', $this->data);
     }
 
@@ -99,8 +105,24 @@ class ProgramController extends Controller
             return redirect('program');
         }
 
+        $request->validate([
+            'raport_template' => 'nullable|file|mimes:docx|max:5120',
+            'infaq' => 'nullable|numeric|min:0',
+        ]);
+
         $program->next_program_id = $request->input('next_program_id');
         $program->next_program    = null;
+        $program->is_takhassus    = filter_var($request->input('is_takhassus'), FILTER_VALIDATE_BOOLEAN);
+        $program->infaq           = $request->filled('infaq') ? $request->input('infaq') : null;
+
+        if ($request->hasFile('raport_template')) {
+            $this->deleteRaportTemplate($program);
+            $program->raport_template = $request->file('raport_template')
+                ->storeAs('template/program', 'program_'.$program->id.'_'.time().'.docx');
+        } elseif (filter_var($request->input('remove_raport_template'), FILTER_VALIDATE_BOOLEAN)) {
+            $this->deleteRaportTemplate($program);
+            $program->raport_template = null;
+        }
 
         if ($program->next_program_id) {
             $nextProgram = Program::find($program->next_program_id);
@@ -119,6 +141,70 @@ class ProgramController extends Controller
         }
 
         return redirect('program')->with('alert', ['message' => $message, 'type' => $messageType]);
+    }
+
+    public function saveDefaultRaport(Request $request)
+    {
+        $request->validate(['raport_template_default' => 'nullable|file|mimes:docx|max:5120']);
+
+        $setting = Setting::firstOrCreate(
+            ['key' => 'raport_template_default'],
+            ['type' => 'file', 'group' => 'raport', 'description' => 'Template rapot (.docx) default untuk semua program.']
+        );
+
+        if ($request->hasFile('raport_template_default')) {
+            if ($setting->value) {
+                Storage::delete($setting->value);
+            }
+            $setting->value = $request->file('raport_template_default')->store('template/settings');
+        } elseif (filter_var($request->input('remove_default_raport'), FILTER_VALIDATE_BOOLEAN)) {
+            if ($setting->value) {
+                Storage::delete($setting->value);
+            }
+            $setting->value = null;
+        } else {
+            return redirect('program')->with('alert', ['message' => 'Tidak ada perubahan template default', 'type' => 'warning']);
+        }
+
+        $setting->type = 'file';
+        $setting->save();
+
+        return redirect('program')->with('alert', ['message' => 'Template rapot default berhasil disimpan', 'type' => 'success']);
+    }
+
+    public function saveDefaultInfaq(Request $request)
+    {
+        $request->validate(['default_infaq' => 'required|numeric|min:0']);
+
+        Setting::set('default_infaq', (int) $request->input('default_infaq'), 'int', 'keuangan', 'Infaq default per peserta untuk semua program (dapat di-override per program).');
+
+        return redirect('program')->with('alert', ['message' => 'Infaq default berhasil disimpan', 'type' => 'success']);
+    }
+
+    public function downloadTemplate($id)
+    {
+        $program = Program::findOrFail($id);
+        if (!$program->raport_template || !Storage::exists($program->raport_template)) {
+            abort(404);
+        }
+
+        return Storage::download($program->raport_template, 'template_rapot_'.$program->name.'.docx');
+    }
+
+    public function downloadDefaultTemplate($id)
+    {
+        $program = Program::findOrFail($id);
+        $path = storage_path(app(HalaqohController::class)->get_template($program->name));
+        abort_unless(file_exists($path), 404);
+
+        return response()->download($path, 'template_rapot_default_'.$program->name.'.docx');
+    }
+
+    private function deleteRaportTemplate(Program $program)
+    {
+        if ($program->raport_template) {
+            Storage::delete($program->raport_template);
+        }
     }
 
     public function getRandomColor()

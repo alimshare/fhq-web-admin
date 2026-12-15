@@ -6,6 +6,7 @@ use App\Exports\RekapDaftarUlang;
 use App\Exports\RekapDaftarUlangExport;
 use App\Model\Daftar\CalonSantri;
 use App\Model\DaftarUlang;
+use App\Model\Semester;
 use App\Model\View\ViewPeserta;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,9 @@ class PSBController extends Controller
         $data['pesertaNextSemester'] = ViewPeserta::where('semester_id', $semester)->select('peserta_id','santri_id','program_name','day')->get();
 
         $data['days'] = explode(",", strtoupper(env('AVAILABLE_DAYS', 'SABTU,AHAD')));
+
+        $data['selectedSemesterId'] = $semester;
+        $data['semesterList'] = Semester::orderBy('id', 'desc')->get(['id', 'name']);
         
         if ($request->view == "gallery") {
             return view('pages.psb.daftar-ulang.list-gallery', $data);        

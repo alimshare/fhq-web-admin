@@ -186,9 +186,6 @@
             });
         }
 
-        @if (!empty(Request::get('semester_id'))) 
-            $('#filter-semester').val({{ Request::get('semester_id') }}).trigger('change');
-        @endif
     </script>
 @endsection
 
@@ -225,17 +222,16 @@
                     <form action="" method="get" style="display: inline-flex; align-items:center; gap:1.5rem;">
                         <select name="semester_id" id="filter-semester" class="browser-default">
                             <option value="">- Pilih Semester -</option>
-                            <option value="39">Semester 38</option>
-                            <option value="38">Semester 37</option>
-                            <option value="37">Semester 36</option>
-                            <option value="36">Semester 35</option>
+                            @foreach ($semesterList as $smt)
+                                <option value="{{ $smt->id }}" {{ $smt->id == $selectedSemesterId ? 'selected' : '' }}>Semester {{ $smt->name }}</option>
+                            @endforeach
                         </select>
                         <button type="submit">Pilih</button>
                     </form>
                 </div>
                 <div class="col" style="float: right">
-                    <a class="btn green" style="margin-bottom: 0.25rem;" href="{{ route('du') }}?is_export={{ date('YmdHis') }}">Export</a>
-                    <a class="btn info" style="margin-bottom: 0.25rem;" href="{{ route('du') }}?view=gallery">View Gallery</a>
+                    <a class="btn green" style="margin-bottom: 0.25rem;" href="{{ route('du', ['semester_id' => $selectedSemesterId, 'is_export' => date('YmdHis')]) }}">Export</a>
+                    <a class="btn info" style="margin-bottom: 0.25rem;" href="{{ route('du', ['semester_id' => $selectedSemesterId, 'view' => 'gallery']) }}">View Gallery</a>
                 </div>
             </div>
 

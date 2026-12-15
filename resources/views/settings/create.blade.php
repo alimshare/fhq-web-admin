@@ -41,6 +41,7 @@
                                             <option value="bool" {{ old('type') === 'bool' ? 'selected' : '' }}>Boolean</option>
                                             <option value="json" {{ old('type') === 'json' ? 'selected' : '' }}>JSON</option>
                                             <option value="image" {{ old('type') === 'image' ? 'selected' : '' }}>Image</option>
+                                            <option value="file" {{ old('type') === 'file' ? 'selected' : '' }}>File (.docx)</option>
                                         </select>
                                         <label>Type</label>
                                     </div>
@@ -57,6 +58,18 @@
                                             <input class="file-path validate" type="text" placeholder="Choose an image">
                                         </div>
                                     </div>
+                                    <div id="file-value-field" class="file-field input-field" style="display: none">
+                                        <div class="btn">
+                                            <span>Upload file</span>
+                                            <input type="file" name="file" accept=".docx">
+                                        </div>
+                                        <div class="file-path-wrapper">
+                                            <input class="file-path validate" type="text" placeholder="Choose a .docx file">
+                                        </div>
+                                    </div>
+                                    @error('file')
+                                        <span class="red-text">{{ $message }}</span>
+                                    @enderror
                                     @error('image')
                                         <span class="red-text">{{ $message }}</span>
                                     @enderror
@@ -75,11 +88,14 @@
                                     var settingType = document.getElementById('setting-type');
                                     var textValueField = document.getElementById('text-value-field');
                                     var imageValueField = document.getElementById('image-value-field');
+                                    var fileValueField = document.getElementById('file-value-field');
 
                                     function toggleSettingValueField() {
                                         var isImage = settingType.value === 'image';
-                                        textValueField.style.display = isImage ? 'none' : '';
+                                        var isFile = settingType.value === 'file';
+                                        textValueField.style.display = (isImage || isFile) ? 'none' : '';
                                         imageValueField.style.display = isImage ? '' : 'none';
+                                        fileValueField.style.display = isFile ? '' : 'none';
                                     }
 
                                     settingType.addEventListener('change', toggleSettingValueField);

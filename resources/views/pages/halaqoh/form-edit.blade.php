@@ -122,7 +122,7 @@
 										@endif
         						</tr>
                         
-                                @if(in_array($halaqoh->program_id, explode(",", env('TAKHOSSUS_IDS', ''))))
+                                @if(\App\Model\Program::isTakhassus($halaqoh->program_id))
                                     <tr> 
                                         <th>Tadribat</th>
                                         <th>Tahfidz</th>

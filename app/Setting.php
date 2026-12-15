@@ -32,6 +32,19 @@ class Setting extends Model
     }
 
     /**
+     * Absolute path of the uploaded file for a `file` type setting, or null.
+     */
+    public static function filePath($key)
+    {
+        $value = static::get($key);
+        if (!$value || !\Illuminate\Support\Facades\Storage::exists($value)) {
+            return null;
+        }
+
+        return storage_path('app/'.$value);
+    }
+
+    /**
      * Set a setting value.
      */
     public static function set($key, $value, $type = 'string', $group = null, $description = null)

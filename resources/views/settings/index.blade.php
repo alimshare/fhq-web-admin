@@ -58,6 +58,12 @@
                                                     @else
                                                         -
                                                     @endif
+                                                @elseif($setting->type === 'file')
+                                                    @if($setting->value)
+                                                        <a href="{{ route('settings.download', $setting) }}">Unduh file</a>
+                                                    @else
+                                                        -
+                                                    @endif
                                                 @else
                                                     {{ $setting->value }}
                                                 @endif

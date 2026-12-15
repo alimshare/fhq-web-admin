@@ -7,6 +7,7 @@ use App\Model\{Semester, Halaqoh, Attendance, Pengajar, Peserta, Program, Daftar
 use App\Model\View\ViewHalaqoh;
 use App\Model\View\ViewPeserta;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class HalaqohController extends Controller
 {
@@ -327,15 +328,23 @@ class HalaqohController extends Controller
             return redirect()->back();
         }
 
-        $templateName = $this->get_template($peserta->program_name);
-        $template = new \App\Support\XmlSafeTemplateProcessor(storage_path($templateName));
+        // Urutan: template khusus program -> template default dari Settings -> template bawaan (storage/template)
+        $program = \App\Model\Program::find($peserta->program_id);
+        if ($program && $program->raport_template && Storage::exists($program->raport_template)) {
+            $templatePath = storage_path('app/'.$program->raport_template);
+        } elseif ($defaultPath = \App\Setting::filePath('raport_template_default')) {
+            $templatePath = $defaultPath;
+        } else {
+            $templatePath = storage_path($this->get_template($peserta->program_name));
+        }
+        $template = new \App\Support\XmlSafeTemplateProcessor($templatePath);
         
         $template->setValue('santri_name', $peserta->santri_name);
         $template->setValue('nis', $peserta->nis);
         $template->setValue('program_name', $peserta->program_name);
         $template->setValue('semester_name', $peserta->semester_name);
         
-        if (in_array($peserta->program_name, ["TAKHASSUS"]) || in_array($peserta->program_id, explode(",", env('TAKHOSSUS_IDS', '')))) {
+        if (\App\Model\Program::isTakhassus($peserta->program_id, $peserta->program_name)) {
             $template->setValue('nilai_uts_praktek', $peserta->nilai_uts_teori);
             $template->setValue('nilai_uts_praktek_text', $this->terbilang($peserta->nilai_uts_teori));
             $template->setValue('nilai_uts_teori', "");
