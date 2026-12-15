@@ -318,7 +318,7 @@
                                         style="text-decoration: none">Hubungi Admin</a></p>
 
                                     <div class="box-penting">Bagi kelas Tahsin / Tahfizh Dewasa jika melunasi infaq pendidikan
-                                        sebelum tanggal <b>01 Agustus 2026</b>, mendapat potongan <b>Rp. 150.000</b>,
+                                        sebelum tanggal <b>01 Januari 2026</b>, mendapat potongan <b>Rp. 150.000</b>,
                                         sehingga cukup melunasi <b>Rp. 700.000</b> </div>
                                     
                                     <div class="box-penting">Bagi kelas Anak mendapat potongan <b>Rp. 50.000</b>,
@@ -364,7 +364,7 @@
                 </table>
 
                 <span class="text-red" style="font-size: 1.2em">*</span>) 
-                <small>Potongan Rp. 150.000,- bagi kelas Tahsin / Tahfizh Dewasa jika melunasi infaq pendidikan sebelum tanggal <b>01 Agustus 2026</b></small>
+                <small>Potongan Rp. 150.000,- bagi kelas Tahsin / Tahfizh Dewasa jika melunasi infaq pendidikan sebelum tanggal <b>01 Januari 2026</b></small>
                 <br>
                 <span class="text-red" style="font-size: 1.2em">**</span>) 
                 <small>Potongan Rp. 50.000,- bagi Santri Anak jika orang tua menjadi santri dewasa</small>
