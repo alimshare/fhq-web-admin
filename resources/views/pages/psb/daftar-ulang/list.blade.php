@@ -115,22 +115,6 @@
             }
         });
 
-        function verify(e) {
-            const id = $(e).data('id');
-            const completed = $(this).is(':checked');
-            $.ajax({
-                url: `/daftar-ulang/${id}/verify`,
-                method: 'PATCH',
-                data: {
-                    _token: '{{ csrf_token() }}'
-                },
-                success: function(res) {
-                    console.log(res)
-                    alert("success");
-                }
-            });
-        }
-
         function loadImage(e) {
             const target = e.getAttribute("data-path");
             $("#preview").attr("src", `${target}`);
@@ -187,6 +171,7 @@
         }
 
     </script>
+    @include('pages.psb.daftar-ulang._verify-modal')
 @endsection
 
 @section('content')
@@ -285,7 +270,7 @@
                                             <td>{{ $i++ }}.</td>
                                             <td class="text-center">
                                                 <input type="checkbox" style="position:inherit;visibility:visible"
-                                                    name="verified" id="verified" data-id="{{ $du->id }}"
+                                                    name="verified" id="verified" data-id="{{ $du->id }}" data-name="{{ $du->santri_name }}" data-program="{{ $du->program_name }}" data-nis="{{ $du->nis }}"
                                                     @if (!empty($du->verified_at)) checked @endif onchange="verify(this)"
                                                     class="toggle-completed">
                                             </td>

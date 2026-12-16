@@ -7,9 +7,11 @@ use App\Exports\RekapDaftarUlangExport;
 use App\Model\Daftar\CalonSantri;
 use App\Model\DaftarUlang;
 use App\Model\Semester;
+use App\Model\Transaction;
 use App\Model\View\ViewPeserta;
 use App\Support\DaftarUlangSetting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
@@ -46,6 +48,7 @@ class PSBController extends Controller
 
         $data['selectedSemesterId'] = $semester;
         $data['semesterList'] = Semester::orderBy('id', 'desc')->get(['id', 'name']);
+        $data['kategoriMasuk'] = Transaction::kategoriOptions()['masuk'];
         
         if ($request->view == "gallery") {
             return view('pages.psb.daftar-ulang.list-gallery', $data);        
@@ -147,12 +150,57 @@ class PSBController extends Controller
         return redirect()->route('du.pengaturan')->with('alert', ['message' => 'Pengaturan Daftar Ulang berhasil disimpan', 'type' => 'success']);
     }
 
-    function verify($id) {
-        $o = DaftarUlang::find($id);
-        $o->verified_at = empty($o->verified_at) ? date('Y-m-d H:i:s') : null;
-        $o->save();
+    function verify(Request $request, $id) {
+        $o = DaftarUlang::findOrFail($id);
 
-        return response()->json(['status'=>'ok']);
+        // Sudah terverifikasi -> batalkan verifikasi (transaksi terkait ikut dihapus)
+        if (!empty($o->verified_at)) {
+            DB::transaction(function () use ($o) {
+                if ($o->transaction_id) {
+                    Transaction::where('id', $o->transaction_id)->delete();
+                }
+                $o->verified_at = null;
+                $o->transaction_id = null;
+                $o->save();
+            });
+
+            return response()->json(['status' => 'ok', 'verified' => false]);
+        }
+
+        $request->validate([
+            'tanggal'     => 'required|date',
+            'category_id' => 'required|exists:transaction_categories,id',
+            'jumlah'      => 'required|numeric|min:0',
+            'keterangan'  => 'nullable|string|max:1000',
+        ]);
+
+        // Salin bukti transfer DU sebagai lampiran transaksi (salinan, agar tidak ikut terhapus bila DU dihapus)
+        $attachment = null;
+        $source = "public/daftar-ulang/{$o->upload_file}";
+        if (!empty($o->upload_file) && Storage::exists($source)) {
+            $attachment = 'transactions/' . $o->upload_file;
+            if (!Storage::disk('public')->exists($attachment)) {
+                Storage::disk('public')->put($attachment, Storage::get($source));
+            }
+        }
+
+        DB::transaction(function () use ($o, $request, $attachment) {
+            $trx = Transaction::create([
+                'tanggal'     => $request->tanggal,
+                'jenis'       => Transaction::JENIS_MASUK,
+                'category_id' => $request->category_id,
+                'jumlah'      => $request->jumlah,
+                'keterangan'  => $request->keterangan,
+                'attachment'  => $attachment,
+                'created_by'  => Auth::id(),
+            ]);
+
+            $o->verified_at = date('Y-m-d H:i:s');
+            $o->transaction_id = $trx->id;
+            $o->save();
+        });
+
+        return response()->json(['status' => 'ok', 'verified' => true]);
     }
 
     function removeDaftarUlang(Request $request, $id) 
