@@ -4,43 +4,66 @@
 
 @section('header-script')
 <style type="text/css">
-    /* ---------- KPI ---------- */
-    .fin-kpi {
+    /* ---------- Ringkasan (compact) ---------- */
+    .fin-summary {
+        display: flex;
+        align-items: stretch;
+        margin: 0 0 14px;
         border-radius: 8px;
-        transition: transform .2s ease;
+        overflow: hidden;
     }
-    .fin-kpi:hover { transform: translateY(-4px); }
-    .fin-kpi .card-content { padding: 20px; }
-    .fin-kpi .kpi-head {
+    .fin-summary .item {
+        flex: 1 1 0;
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        margin-bottom: 10px;
+        gap: 12px;
+        padding: 12px 18px;
+        min-width: 0;
     }
-    .fin-kpi .kpi-label {
-        font-size: .8rem;
+    .fin-summary .item + .item { border-left: 1px solid #eceff1; }
+    .fin-summary .ico {
+        flex: 0 0 34px;
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .fin-summary .ico i { font-size: 1.2rem; line-height: 1; }
+    .fin-summary .ico.in   { background: #e8f5e9; color: #2e7d32; }
+    .fin-summary .ico.out  { background: #ffebee; color: #c62828; }
+    .fin-summary .ico.bal  { background: #e0f7fa; color: #00838f; }
+    .fin-summary .ico.neg  { background: #fff3e0; color: #ef6c00; }
+    .fin-summary .txt { min-width: 0; }
+    .fin-summary .lbl {
+        display: block;
+        font-size: .68rem;
         text-transform: uppercase;
-        letter-spacing: .6px;
-        opacity: .9;
-        margin: 0;
-    }
-    .fin-kpi .kpi-head i { font-size: 1.6rem; opacity: .55; }
-    .fin-kpi .kpi-value {
-        font-size: 1.9rem;
-        font-weight: 700;
+        letter-spacing: .5px;
+        color: #90a4ae;
         line-height: 1.2;
-        margin: 0;
-        word-break: break-word;
     }
-    .fin-kpi .kpi-sub {
-        font-size: .75rem;
-        opacity: .8;
-        margin: 6px 0 0;
+    .fin-summary .val {
+        display: block;
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #37474f;
+        line-height: 1.3;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    .fin-summary .val.in  { color: #2e7d32; }
+    .fin-summary .val.out { color: #c62828; }
+    .fin-summary .val.neg { color: #ef6c00; }
+    @media only screen and (max-width: 600px) {
+        .fin-summary { flex-direction: column; }
+        .fin-summary .item + .item { border-left: 0; border-top: 1px solid #eceff1; }
     }
 
     /* ---------- Kartu umum ---------- */
     .fin-card { border-radius: 8px; }
-    .fin-card .card-content { padding: 20px; }
+    .fin-card .card-content { padding: 16px 20px; }
     .fin-section-title {
         font-size: 1.05rem;
         font-weight: 600;
@@ -75,7 +98,35 @@
     }
     .fin-preset:hover { background: #cfd8dc; color: #37474f; }
     .fin-preset.is-active { background: #00bcd4; color: #fff; }
-    .fin-filter .input-field { margin-top: .6rem; }
+    .fin-filter .card-content { padding: 0; }
+    .fin-filter-toggle {
+        display: flex; align-items: center; justify-content: space-between;
+        width: 100%; padding: 10px 20px; background: transparent; border: 0;
+        cursor: pointer; text-align: left; color: #37474f; font-size: .9rem; font-weight: 600;
+    }
+    .fin-filter-toggle:hover,
+    .fin-filter-toggle:focus { background: #fafafa; outline: none; }
+    .fin-filter .input-field > label.fin-field-label {
+        position: static !important;
+        transform: none !important;
+        display: block;
+    }
+    .fin-filter-toggle .left { display: flex; align-items: center; gap: 8px; }
+    .fin-filter-toggle .left i { color: #90a4ae; font-size: 1.2rem; }
+    .fin-filter-toggle .count {
+        background: #00bcd4; color: #fff; border-radius: 10px; padding: 0 8px;
+        font-size: .72rem; line-height: 18px; height: 18px;
+    }
+    .fin-filter-toggle .chev {
+        width: 8px; height: 8px; margin: 0 4px 3px 0;
+        border-right: 2px solid #90a4ae; border-bottom: 2px solid #90a4ae;
+        transform: rotate(45deg); transition: transform .2s ease;
+    }
+    .fin-filter.is-open .fin-filter-toggle .chev { transform: rotate(-135deg); margin-bottom: -3px; }
+    .fin-filter-body { display: none; padding: 4px 20px 8px; border-top: 1px solid #eceff1; }
+    .fin-filter.is-open .fin-filter-body { display: block; }
+    .fin-filter .input-field { margin-top: .2rem; margin-bottom: .4rem; }
+    .fin-filter .preset-row { margin-bottom: 8px; }
     .fin-filter label.fin-field-label {
         position: static;
         display: block;
@@ -132,7 +183,7 @@
         white-space: nowrap;
     }
     .fin-table td {
-        padding: 12px 10px;
+        padding: 9px 10px;
         font-size: .88rem;
         color: #37474f;
         border-bottom: 1px solid #f5f5f5;
@@ -291,74 +342,64 @@
                 </div>
                 @endif
 
-                {{-- ============ Ringkasan saldo ============ --}}
-                <div class="row">
-                    <div class="col s12 m4">
-                        <div class="card fin-kpi" style="background: linear-gradient(135deg, #2e7d32, #43a047);">
-                            <div class="card-content white-text">
-                                <div class="kpi-head">
-                                    <p class="kpi-label">Kas Masuk</p>
-                                    <i class="mdi-action-trending-up"></i>
-                                </div>
-                                <p class="kpi-value">Rp {{ number_format($totalMasuk, 0, ',', '.') }}</p>
-                                <p class="kpi-sub">{{ $periodeLabel }}</p>
-                            </div>
-                        </div>
+                {{-- ============ Ringkasan saldo (compact) ============ --}}
+                <div class="card fin-summary">
+                    <div class="item">
+                        <span class="ico in"><i class="mdi-action-trending-up"></i></span>
+                        <span class="txt">
+                            <span class="lbl">Kas Masuk</span>
+                            <span class="val in">Rp {{ number_format($totalMasuk, 0, ',', '.') }}</span>
+                        </span>
                     </div>
-                    <div class="col s12 m4">
-                        <div class="card fin-kpi" style="background: linear-gradient(135deg, #c62828, #e53935);">
-                            <div class="card-content white-text">
-                                <div class="kpi-head">
-                                    <p class="kpi-label">Kas Keluar</p>
-                                    <i class="mdi-action-trending-down"></i>
-                                </div>
-                                <p class="kpi-value">Rp {{ number_format($totalKeluar, 0, ',', '.') }}</p>
-                                <p class="kpi-sub">{{ $periodeLabel }}</p>
-                            </div>
-                        </div>
+                    <div class="item">
+                        <span class="ico out"><i class="mdi-action-trending-down"></i></span>
+                        <span class="txt">
+                            <span class="lbl">Kas Keluar</span>
+                            <span class="val out">Rp {{ number_format($totalKeluar, 0, ',', '.') }}</span>
+                        </span>
                     </div>
-                    <div class="col s12 m4">
-                        <div class="card fin-kpi" style="background: linear-gradient(135deg, {{ $saldo < 0 ? '#ef6c00, #fb8c00' : '#00838f, #00acc1' }});">
-                            <div class="card-content white-text">
-                                <div class="kpi-head">
-                                    <p class="kpi-label">Saldo</p>
-                                    <i class="mdi-action-account-balance-wallet"></i>
-                                </div>
-                                <p class="kpi-value">Rp {{ number_format($saldo, 0, ',', '.') }}</p>
-                                <p class="kpi-sub">{{ number_format($totalRow) }} transaksi{{ $saldo < 0 ? ' · saldo minus' : '' }}</p>
-                            </div>
-                        </div>
+                    <div class="item">
+                        <span class="ico {{ $saldo < 0 ? 'neg' : 'bal' }}"><i class="mdi-action-account-balance-wallet"></i></span>
+                        <span class="txt">
+                            <span class="lbl">Saldo &middot; {{ number_format($totalRow) }} transaksi{{ $saldo < 0 ? ' · minus' : '' }}</span>
+                            <span class="val {{ $saldo < 0 ? 'neg' : '' }}">Rp {{ number_format($saldo, 0, ',', '.') }}</span>
+                        </span>
                     </div>
                 </div>
+                <p class="fin-muted" style="margin: -6px 2px 14px; font-size: .75rem;">Periode: {{ $periodeLabel }}</p>
 
                 {{-- ============ Filter ============ --}}
                 <div class="row">
                     <div class="col s12">
-                        <div class="card fin-card fin-filter">
+                        <div class="card fin-card fin-filter {{ count($activeFilters) ? 'is-open' : '' }}" id="finFilter">
                             <div class="card-content">
-                                <div class="fin-section-title">
-                                    
-
-                                    {{-- Preset periode --}}
-                                    <div class="preset-row" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px;">
-                                        <a href="{{ route('keuangan.index', $baseParams) }}"
-                                        class="fin-preset {{ !$filters['start_date'] && !$filters['end_date'] ? 'is-active' : '' }}">Semua Waktu</a>
-                                        @foreach($presets as $key => $label)
-                                        <a href="{{ route('keuangan.index', array_merge($baseParams, ['preset' => $key])) }}"
-                                        class="fin-preset {{ $filters['preset'] === $key ? 'is-active' : '' }}">{{ $label }}</a>
-                                        @endforeach
-                                    </div>
+                                <button type="button" class="fin-filter-toggle" id="finFilterToggle" aria-expanded="{{ count($activeFilters) ? 'true' : 'false' }}">
+                                    <span class="left">
+                                        <i class="mdi-content-filter-list"></i> Filter
+                                        @if(count($activeFilters))<span class="count">{{ count($activeFilters) }} aktif</span>@endif
+                                    </span>
+                                    <span class="chev"></span>
+                                </button>
+                                <div class="fin-filter-body">
+                                {{-- Preset periode --}}
+                                <div class="preset-row">
+                                    <a href="{{ route('keuangan.index', $baseParams) }}"
+                                       class="fin-preset {{ !$filters['start_date'] && !$filters['end_date'] ? 'is-active' : '' }}">Semua Waktu</a>
+                                    @foreach($presets as $key => $label)
+                                    <a href="{{ route('keuangan.index', array_merge($baseParams, ['preset' => $key])) }}"
+                                       class="fin-preset {{ $filters['preset'] === $key ? 'is-active' : '' }}">{{ $label }}</a>
+                                    @endforeach
                                 </div>
 
                                 <form id="finFilterForm" action="{{ route('keuangan.index') }}" method="GET">
                                     {{-- Preset dikosongkan otomatis begitu tanggal diisi manual. --}}
                                     <input type="hidden" name="preset" id="finPreset" value="{{ $filters['preset'] }}">
                                     <div class="row" style="margin-bottom: 0;">
-                                        <div class="input-field col s12 m4">
+                                        <div class="input-field col s12 m3">
                                             <label class="fin-field-label" for="q">Cari</label>
                                             <input type="text" id="q" name="q" value="{{ $filters['q'] }}" placeholder="Kategori atau keterangan…" style="height: 2.4rem;">
                                         </div>
-                                        <div class="input-field col s12 m2">
+                                        <div class="input-field col s6 m2">
                                             <label class="fin-field-label">Jenis</label>
                                             <select name="jenis">
                                                 <option value="">Semua</option>
@@ -366,7 +407,7 @@
                                                 <option value="keluar" {{ $filters['jenis'] === 'keluar' ? 'selected' : '' }}>Kas Keluar</option>
                                             </select>
                                         </div>
-                                        <div class="input-field col s12 m2">
+                                        <div class="input-field col s6 m2">
                                             <label class="fin-field-label">Kategori</label>
                                             <select name="category_id">
                                                 <option value="">Semua</option>
@@ -383,16 +424,15 @@
                                             <label class="fin-field-label" for="end_date">Sampai</label>
                                             <input type="date" id="end_date" name="end_date" value="{{ $filters['end_date'] }}" class="fin-date-input">
                                         </div>
-                                    </div>
-                                    <div class="row" style="margin-top: 1em;">
-                                        <div class="col s12">
-                                            <button type="submit" class="btn waves-effect waves-light cyan" >
-                                                <i class="mdi-action-search left"></i> Cari
+                                        <div class="input-field col s12 m1" style="display:flex; gap:4px; align-items:flex-end;">
+                                            <button type="submit" class="btn-floating waves-effect waves-light cyan tooltipped" data-position="top" data-tooltip="Cari" style="width:36px;height:36px;line-height:36px;">
+                                                <i class="mdi-action-search" style="line-height:36px;"></i>
                                             </button>
-                                            <a href="{{ route('keuangan.index') }}" class="btn-flat waves-effect grey-text">Reset</a>
+                                            <a href="{{ route('keuangan.index') }}" class="fin-icon-btn tooltipped" data-position="top" data-tooltip="Reset"><i class="mdi-navigation-refresh"></i></a>
                                         </div>
                                     </div>
                                 </form>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -639,6 +679,12 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script type="text/javascript">
 $(function () {
+
+    // Filter bisa dilipat
+    $('#finFilterToggle').on('click', function () {
+        var open = $('#finFilter').toggleClass('is-open').hasClass('is-open');
+        $(this).attr('aria-expanded', open);
+    });
 
     // Mengetik tanggal manual berarti keluar dari preset periode.
     $('.fin-date-input').on('change', function () {
