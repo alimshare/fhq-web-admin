@@ -19,4 +19,9 @@ class ViewPeserta extends Model
     function daftarUlang() {
         return $this->belongsTo(DaftarUlang::class, 'peserta_id', 'peserta_id');
     }
+
+    public function getNotesAttribute()
+    {
+        return \App\Support\StructuredNotes::decode($this->attributes['notes_json'] ?? null, $this->attributes['catatan'] ?? null);
+    }
 }

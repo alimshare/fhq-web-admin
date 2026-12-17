@@ -32,4 +32,12 @@ class Peserta extends Model
         return $this->belongsTo(Santri::class, 'santri_id', 'id');
     }
 
+    /**
+     * Catatan terstruktur (decoded dari notes_json, mengikuti template setting).
+     */
+    public function getNotesAttribute()
+    {
+        return \App\Support\StructuredNotes::decode($this->attributes['notes_json'] ?? null, $this->attributes['note'] ?? null);
+    }
+
 }

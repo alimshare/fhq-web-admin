@@ -147,10 +147,13 @@ Route::group(['middleware' => []], function () {
 	Route::post('halaqoh/peserta/cuti', 	[HalaqohController::class, 'cuti'])->middleware(['permission:edit-halaqoh']);
 	Route::get('halaqoh/peserta/restore/{pesertaId?}', 	[HalaqohController::class, 'cutiRestore'])->name('halaqoh.peserta.cuti.restore')->middleware(['permission:edit-halaqoh']);
 
-	Route::get('halaqoh/{reference}', 'HalaqohController@detail')->middleware(['permission:detail-halaqoh']);
+	Route::get('halaqoh/{reference}', 'HalaqohController@detail')->name('halaqoh.detail')->middleware(['permission:detail-halaqoh']);
 	Route::get('halaqoh/{reference}/edit', 'HalaqohController@editDetail')->name('halaqoh.editNilai')->middleware(['permission:input-nilai']);
 	Route::put('halaqoh/{reference}', 'HalaqohController@save');
 	Route::post('halaqoh-detail/save', 'HalaqohController@saveDetail')->middleware(['permission:input-nilai']);
+	Route::get('halaqoh/{reference}/peserta/{pesertaId}/evaluasi', [HalaqohController::class, 'evaluasi'])->name('halaqoh.peserta.evaluasi')->middleware(['permission:input-nilai']);
+	Route::post('halaqoh/{reference}/peserta/{pesertaId}/evaluasi', [HalaqohController::class, 'saveEvaluasi'])->name('halaqoh.peserta.evaluasi.save')->middleware(['permission:input-nilai']);
+	Route::post('halaqoh-detail/peserta/{pesertaId}/notes', [HalaqohController::class, 'saveNotes'])->name('halaqoh.peserta.notes')->middleware(['permission:input-nilai']);
 	Route::post('halaqoh-detail/daftar-ulang', 'HalaqohController@saveDaftarUlang')->name('halaqoh.du.save')->middleware(['permission:input-nilai']);
 	Route::post('halaqoh-detail/daftar-ulang/{id}/remove', 'HalaqohController@removeDaftarUlang')->name('halaqoh.du.remove')->middleware(['permission:input-nilai']);
 	Route::get('/raport-peserta/{pesertaId?}', 'HalaqohController@viewRaport')->name('peserta.raport.print');

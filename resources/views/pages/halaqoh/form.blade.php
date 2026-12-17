@@ -25,6 +25,9 @@
 </style>
 @endsection
 @section('footer-script')
+@if ($structuredNotes)
+	@include('pages.halaqoh._notes-modal')
+@endif
 @endsection
 
 @section('content')
@@ -115,7 +118,10 @@
 								@foreach ($peserta as $santri)
 								<tr> 
 									<td class="text-center">
-										<a href="{{ route('peserta.raport.print', ['peserta_id'=> $santri->peserta_id]) }}" target="_blank" class="btn-floating waves-effect waves-light purple darken-2 tooltipped" data-position="bottom" data-tooltip="Cetak Raport"><i class="mdi-file-file-download small"></i></a>
+										<a href="{{ route('peserta.raport.print', ['pesertaId'=> $santri->peserta_id]) }}" target="_blank" class="btn-floating waves-effect waves-light purple darken-2 tooltipped" data-position="bottom" data-tooltip="Cetak Raport"><i class="mdi-file-file-download small"></i></a>
+										@allow('input-nilai')
+										<a href="{{ route('halaqoh.peserta.evaluasi', ['reference' => $halaqoh->halaqoh_reference, 'pesertaId' => $santri->peserta_id]) }}" class="btn-floating waves-effect waves-light cyan tooltipped" data-position="bottom" data-tooltip="Evaluasi Santri"><i class="mdi-editor-mode-edit small"></i></a>
+										@endallow
 									</td>
 									<td>{{ $santri->nis }}</td>
 									<td>
@@ -133,7 +139,16 @@
 									<td class="text-right">{{ $santri->kehadiran }}</td>
 									<td class="text-center">{{ $santri->status }}</td>
 									<td class="text-center">
-										@if ($santri->catatan != null)
+										@if ($structuredNotes)
+											@php $hasNotes = \App\Support\StructuredNotes::hasContent($santri->notes); @endphp
+											@allow('input-nilai')
+												<a class="btn-floating btn-small waves-effect waves-light btn-notes {{ $hasNotes ? 'green' : 'grey' }}" data-peserta-id="{{ $santri->peserta_id }}" data-name="{{ $santri->santri_name }}" data-notes='@json($santri->notes)' title="Catatan Perkembangan"><i class="mdi-notification-event-note"></i></a>
+											@else
+												@if ($hasNotes)
+												<a class="btn-floating btn-small waves-effect waves-light green btn-notes" data-peserta-id="{{ $santri->peserta_id }}" data-name="{{ $santri->santri_name }}" data-notes='@json($santri->notes)' title="Lihat Catatan"><i class="mdi-notification-event-note"></i></a>
+												@endif
+											@endallow
+										@elseif ($santri->catatan != null)
 										<a class="btn-floating waves-effect waves-light primary tooltipped" data-position="bottom" data-tooltip="{{ $santri->catatan }}"><i class="mdi-communication-comment"></i></a>
 										@endif
 									</td>

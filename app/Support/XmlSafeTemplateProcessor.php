@@ -25,4 +25,20 @@ class XmlSafeTemplateProcessor extends TemplateProcessor
 
         parent::setValue($search, $replace, $limit);
     }
+
+    /**
+     * Gandakan blok ${$block} ... ${/$block} sebanyak $items; tiap ${$itemVar} diisi satu item.
+     * Daftar kosong menghapus blok. Nilai di-escape seperti setValue().
+     */
+    public function cloneList($block, $itemVar, array $items)
+    {
+        $rows = [];
+        foreach ($items as $item) {
+            $text = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string) $item);
+            $rows[] = [$itemVar => htmlspecialchars($text, ENT_QUOTES | ENT_XML1, 'UTF-8')];
+        }
+
+        // 0 klon + tanpa replacements = blok dihapus
+        $this->cloneBlock($block, 0, true, false, empty($rows) ? null : $rows);
+    }
 }

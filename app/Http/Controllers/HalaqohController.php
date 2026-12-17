@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Model\{Semester, Halaqoh, Attendance, Pengajar, Peserta, Program, DaftarUlang};
 use App\Model\View\ViewHalaqoh;
 use App\Model\View\ViewPeserta;
+use App\Support\StructuredNotes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -105,6 +106,8 @@ class HalaqohController extends Controller
         $this->data['halaqoh'] = $halaqoh = \App\Model\View\ViewHalaqoh::where('halaqoh_reference', $reference)
             ->with(['kbm'])->first();
         $this->data['peserta'] = \App\Model\View\ViewPeserta::where('halaqoh_reference', $reference)->with('daftarUlang')->get();
+        $this->data['structuredNotes'] = StructuredNotes::enabled();
+        $this->data['notesTemplate'] = StructuredNotes::template();
 
         $halaqohId = $halaqoh->halaqoh_id;
         $this->data['total_kehadiran'] = Attendance::selectRaw('peserta_id, COUNT(1) count_kehadiran')
@@ -117,6 +120,100 @@ class HalaqohController extends Controller
         ->get()->pluck('count_kehadiran', 'peserta_id');
         
     	return view('pages.halaqoh.form', $this->data);
+    }
+
+    /**
+     * Simpan catatan terstruktur (JSON) satu peserta — AJAX.
+     */
+    public function saveNotes(Request $request, $pesertaId)
+    {
+        if (!StructuredNotes::enabled()) {
+            return response()->json(['message' => 'Fitur catatan terstruktur tidak aktif'], 404);
+        }
+
+        $peserta = Peserta::find($pesertaId);
+        if (!$peserta) {
+            return response()->json(['message' => 'Peserta tidak ditemukan'], 404);
+        }
+
+        // Peserta harus berasal dari halaqoh yang sedang dibuka
+        $halaqohReference = $request->input('halaqoh_reference');
+        $halaqoh = $peserta->halaqoh;
+        if (!$halaqoh || (string) $halaqoh->reference !== (string) $halaqohReference) {
+            return response()->json(['message' => 'Peserta tidak termasuk halaqoh ini'], 422);
+        }
+
+        $notes = StructuredNotes::normalize($request->input('notes'));
+        StructuredNotes::applyTo($peserta, $notes);
+        $peserta->save();
+
+        return response()->json(['notes' => $notes, 'has_content' => StructuredNotes::hasContent($notes)]);
+    }
+
+    /**
+     * Form evaluasi lengkap untuk satu peserta (nilai, khatam, kehadiran, status, catatan).
+     */
+    public function evaluasi(Request $request, $reference, $pesertaId)
+    {
+        $halaqoh = ViewHalaqoh::where('halaqoh_reference', $reference)->first();
+        $peserta = ViewPeserta::where('halaqoh_reference', $reference)->where('peserta_id', $pesertaId)->first();
+        if (!$halaqoh || !$peserta) {
+            abort(404);
+        }
+
+        $this->data['halaqoh'] = $halaqoh;
+        $this->data['peserta'] = $peserta;
+        $this->data['isTakhassus'] = Program::isTakhassus($halaqoh->program_id);
+        $this->data['structuredNotes'] = StructuredNotes::enabled();
+        $this->data['notesTemplate'] = StructuredNotes::template();
+        $this->data['notes'] = $peserta->notes;
+        $this->data['totalKehadiran'] = Attendance::where('peserta_id', $pesertaId)->where('status', 1)->count();
+
+        return view('pages.halaqoh.evaluasi', $this->data);
+    }
+
+    public function saveEvaluasi(Request $request, $reference, $pesertaId)
+    {
+        $data = $request->validate([
+            'nilai_uts_teori'   => 'nullable|numeric|min:0|max:100',
+            'nilai_uts_praktek' => 'nullable|numeric|min:0|max:100',
+            'nilai_uas_teori'   => 'nullable|numeric|min:0|max:100',
+            'nilai_uas_praktek' => 'nullable|numeric|min:0|max:100',
+            'khatam'            => 'nullable|numeric|min:0',
+            'kehadiran'         => 'nullable|numeric|min:0',
+            'status'            => 'nullable|in:TETAP,NAIK',
+            'note'              => 'nullable|string|max:5000',
+            'management_note'   => 'nullable|string|max:5000',
+        ]);
+
+        $peserta = Peserta::find($pesertaId);
+        $halaqoh = $peserta ? $peserta->halaqoh : null;
+        if (!$peserta || !$halaqoh || (string) $halaqoh->reference !== (string) $reference) {
+            abort(404);
+        }
+
+        foreach (['nilai_uts_teori', 'nilai_uts_praktek', 'nilai_uas_teori', 'nilai_uas_praktek', 'khatam', 'kehadiran', 'status', 'management_note'] as $field) {
+            $peserta->{$field} = $data[$field] ?? null;
+        }
+
+        if (StructuredNotes::enabled()) {
+            $notes = StructuredNotes::normalize($request->input('notes'));
+            StructuredNotes::applyTo($peserta, $notes); // pesan -> kolom note, salinan -> notes_json
+        } else {
+            $peserta->note = $data['note'] ?? null;
+        }
+
+        try {
+            $peserta->save();
+        } catch (\Exception $e) {
+            return redirect()->back()->withInput()
+                ->with('alert', ['message' => 'Evaluasi gagal disimpan.<br><small>err : '.e($e->getMessage()).'</small>', 'type' => 'danger']);
+        }
+
+        $santri = $peserta->santri;
+
+        return redirect("/halaqoh/{$reference}")
+            ->with('alert', ['message' => 'Evaluasi <b>'.e(optional($santri)->name).'</b> berhasil disimpan', 'type' => 'success']);
     }
 
     public function editDetail(Request $request, $reference=null)
@@ -203,6 +300,10 @@ class HalaqohController extends Controller
                 $peserta->status = $nilai['status'];
                 $peserta->note = $nilai['note'];
                 $peserta->management_note = $nilai['management_note'];
+                if (StructuredNotes::enabled()) {
+                    // Catatan == Pesan Dari Pengajar: samakan salinannya di notes_json
+                    $peserta->notes_json = StructuredNotes::syncJsonMessage($peserta->notes_json, $peserta->note);
+                }
 
                 try {
                     $peserta->save();
@@ -328,6 +429,8 @@ class HalaqohController extends Controller
             return redirect()->back();
         }
 
+        $structuredNotes = StructuredNotes::enabled();
+
         // Urutan: template khusus program -> template default dari Settings -> template bawaan (storage/template)
         $program = \App\Model\Program::find($peserta->program_id);
         if ($program && $program->raport_template && Storage::exists($program->raport_template)) {
@@ -335,7 +438,7 @@ class HalaqohController extends Controller
         } elseif ($defaultPath = \App\Setting::filePath('raport_template_default')) {
             $templatePath = $defaultPath;
         } else {
-            $templatePath = storage_path($this->get_template($peserta->program_name));
+            $templatePath = storage_path($this->get_template($peserta->program_name, $structuredNotes));
         }
         $template = new \App\Support\XmlSafeTemplateProcessor($templatePath);
         
@@ -382,7 +485,24 @@ class HalaqohController extends Controller
         $template->setValue('khatam_grade', $khatamGrade = $this->get_grade_khatam($peserta->program_name, $peserta->khatam, $peserta->gender));
         $template->setValue('khatam_text', $this->get_grade_description($khatamGrade));
         
-        $template->setValue('catatan', $peserta->catatan);
+        if ($structuredNotes) {
+            $notes = $peserta->notes; // pesan dari kolom note, daftar poin dari notes_json
+            $message = '';
+            foreach ($notes as $section) {
+                $template->setValue($section['id'].'_label', $section['label']);
+                if (isset($section['childs'])) {
+                    $template->cloneList($section['id'], $section['id'].'_item', $section['childs']);
+                } else {
+                    $message = $message === '' ? $section['content'] : $message;
+                    $lines = preg_split('/\R+/', $section['content'], -1, PREG_SPLIT_NO_EMPTY);
+                    $template->cloneList($section['id'], $section['id'].'_paragraph', $lines);
+                }
+            }
+            // Template lama yang hanya punya ${catatan} tetap tercetak
+            $template->setValue('catatan', $message !== '' ? $message : $peserta->catatan);
+        } else {
+            $template->setValue('catatan', $peserta->catatan);
+        }
         $template->setValue('status', $peserta->status ?? 'Mengulang');
         $template->setValue('pengajar_name', $peserta->pengajar_name);
         $template->setValue('program_next', $this->get_next_program($peserta->program_name, $peserta->status));
@@ -397,7 +517,21 @@ class HalaqohController extends Controller
         return response()->download($pathToFile)->deleteFileAfterSend(true);
     }
 
-    function get_template($program) {
+    function get_template($program, $structuredNotes = false) {
+        $file = $this->get_template_legacy($program);
+
+        // Template v2 = template lama + halaman "Catatan Perkembangan Santri"
+        if ($structuredNotes) {
+            $v2 = preg_replace('/\.docx$/', '_v2.docx', $file);
+            if (file_exists(storage_path($v2))) {
+                return $v2;
+            }
+        }
+
+        return $file;
+    }
+
+    function get_template_legacy($program) {
         /** Template Rapot HCQ Al Aqsha (hcqalaqsha.org) */
         if (env("APP_NAME", "FHQ") == "HCQ") {
             return ($program == "TAHFIDZ") ? 'template/hcq_template_rapor_tahfidz.docx' : 'template/hcq_template_rapor_tahsin.docx';
