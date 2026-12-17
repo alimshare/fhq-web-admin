@@ -215,6 +215,7 @@
                     </form>
                 </div>
                 <div class="col" style="float: right">
+                    <span class="chip {{ $duOpen ? 'green' : 'red' }} white-text">DU {{ $duOpen ? 'Dibuka' : 'Ditutup' }}</span>
                     <a class="btn green" style="margin-bottom: 0.25rem;" href="{{ route('du', ['semester_id' => $selectedSemesterId, 'is_export' => date('YmdHis')]) }}">Export</a>
                     <a class="btn info" style="margin-bottom: 0.25rem;" href="{{ route('du', ['semester_id' => $selectedSemesterId, 'view' => 'gallery']) }}">View Gallery</a>
                 </div>

@@ -158,6 +158,10 @@ class PublicController extends Controller
             abort(403, "Alamat URL tidak valid.");
         }
 
+        if (!DaftarUlangSetting::isOpen()) {
+            return response()->view('daftar-ulang.closed', ['title' => $data['du']['du_closed_title'] ?: 'Daftar Ulang Ditutup', 'message' => $data['du']['du_closed_message']], 403);
+        }
+
         if ($request->method() == "POST") {
 
             $semesterActive = Semester::getActive();

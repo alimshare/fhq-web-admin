@@ -56,6 +56,28 @@
             <form action="{{ route('du.pengaturan.save') }}" method="POST" autocomplete="off">
                 @csrf
                 <div class="row">
+                    <div class="col s12">
+                        <div class="card-panel">
+                            <h5 class="card-title">Status Pendaftaran</h5>
+                            <div class="switch" style="margin: 1rem 0">
+                                <label>
+                                    Ditutup
+                                    <input type="checkbox" name="du_open" value="1" {{ old('du_open', $values['du_open']) ? 'checked' : '' }}>
+                                    <span class="lever"></span>
+                                    Dibuka
+                                </label>
+                            </div>
+                            <label for="du_closed_title">{{ $definitions['du_closed_title'][0] }}</label>
+                            <input type="text" id="du_closed_title" name="du_closed_title" maxlength="100" required
+                                value="{{ old('du_closed_title', $values['du_closed_title']) }}">
+                            <label for="du_closed_message">{{ $definitions['du_closed_message'][0] }}</label>
+                            <textarea id="du_closed_message" name="du_closed_message" class="browser-default" style="width:100%"
+                                data-preview="preview-du_closed_message">{{ old('du_closed_message', $values['du_closed_message']) }}</textarea>
+                            <div class="preview" id="preview-du_closed_message">{!! old('du_closed_message', $values['du_closed_message']) !!}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
                     <div class="col s12 l5">
                         <div class="card-panel">
                             <h5 class="card-title">Infaq Daftar Ulang</h5>
@@ -77,7 +99,7 @@
                             <h5 class="card-title">Notifikasi & Promo</h5>
                             <p class="hint">Boleh memakai tag HTML sederhana, misalnya <code>&lt;b&gt;teks tebal&lt;/b&gt;</code>. Kosongkan untuk menyembunyikan.</p>
                             @foreach ($definitions as $key => [$label, $type, $default])
-                                @continue($type !== 'html')
+                                @continue($type !== 'html' || $key === 'du_closed_message')
                                 <div style="margin-bottom: 1.25rem">
                                     <label for="{{ $key }}">{{ $label }}</label>
                                     <textarea id="{{ $key }}" name="{{ $key }}" class="browser-default" style="width:100%"

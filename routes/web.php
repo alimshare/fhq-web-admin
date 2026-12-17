@@ -239,6 +239,7 @@ Route::prefix('/daftar-ulang')->name('du')->group(function() {
 	Route::get('/summary', 		[PSBController::class, 'daftarUlangSummary'])->name('.summary');
 	Route::get('/pengaturan',	[PSBController::class, 'pengaturanDaftarUlang'])->name('.pengaturan')->middleware(['permission:rekap-nilai.view']);
 	Route::post('/pengaturan',	[PSBController::class, 'savePengaturanDaftarUlang'])->name('.pengaturan.save')->middleware(['permission:rekap-nilai.view']);
+	Route::post('/pengaturan/toggle', [PSBController::class, 'toggleDaftarUlang'])->name('.toggle')->middleware(['permission:rekap-nilai.view']);
 
 	Route::match(['get', 'post'], '/{id}/edit', [PSBController::class, 'editDaftarUlang'])->name('.edit');
 	Route::post('/{id}/remove', [PSBController::class, 'removeDaftarUlang'])->name('.remove');

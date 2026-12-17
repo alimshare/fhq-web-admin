@@ -14,11 +14,15 @@ class DaftarUlangSetting
 
     /**
      * key => [label, type, default]
-     * type: int (nominal rupiah) | html (teks, boleh berisi tag HTML seperti <b>)
+     * type: int (nominal rupiah) | bool (1/0) | text (satu baris, tanpa HTML) | html (teks, boleh berisi tag HTML seperti <b>)
      */
     public static function definitions()
     {
         return [
+            'du_open' => ['Pendaftaran Daftar Ulang Dibuka', 'bool', 1],
+            'du_closed_title' => ['Judul Saat Daftar Ulang Ditutup', 'text', 'Daftar Ulang Ditutup Sementara'],
+            'du_closed_message' => ['Pesan Saat Daftar Ulang Ditutup', 'html',
+                'Pendaftaran Daftar Ulang saat ini <b>sedang ditutup</b>. Silahkan hubungi admin untuk informasi lebih lanjut.'],
             'du_infaq_dewasa' => ['Daftar Ulang Tahsin / Tahfizh Dewasa', 'int', 850000],
             'du_infaq_anak' => ['Daftar Ulang Tahsin / Tahfizh Anak', 'int', 500000],
             'du_infaq_bahasa_arab' => ['Daftar Ulang Bahasa Arab', 'int', 500000],
@@ -44,7 +48,7 @@ class DaftarUlangSetting
         $values = [];
         foreach (static::definitions() as $key => [$label, $type, $default]) {
             $value = $stored->has($key) ? $stored[$key] : $default;
-            $values[$key] = $type === 'int' ? (int) $value : (string) $value;
+            $values[$key] = in_array($type, ['int', 'bool'], true) ? (int) $value : (string) $value;
         }
 
         return $values;
@@ -56,12 +60,23 @@ class DaftarUlangSetting
             $value = $input[$key] ?? '';
             Setting::set(
                 $key,
-                $type === 'int' ? (int) $value : trim((string) $value),
-                $type === 'int' ? 'int' : 'string',
+                $type === 'bool' ? (int) !empty($value) : ($type === 'int' ? (int) $value : trim((string) $value)),
+                in_array($type, ['html', 'text'], true) ? 'string' : 'int',
                 static::GROUP,
                 $label
             );
         }
+    }
+
+    public static function isOpen()
+    {
+        return (int) \App\Setting::get('du_open', 1) === 1;
+    }
+
+    public static function setOpen($open)
+    {
+        $defs = static::definitions();
+        \App\Setting::set('du_open', $open ? 1 : 0, 'int', static::GROUP, $defs['du_open'][0]);
     }
 
     public static function rupiah($value)

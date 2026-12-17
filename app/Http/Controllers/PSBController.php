@@ -48,6 +48,7 @@ class PSBController extends Controller
 
         $data['selectedSemesterId'] = $semester;
         $data['semesterList'] = Semester::orderBy('id', 'desc')->get(['id', 'name']);
+        $data['duOpen'] = DaftarUlangSetting::isOpen();
         $data['kategoriMasuk'] = Transaction::kategoriOptions()['masuk'];
         
         if ($request->view == "gallery") {
@@ -141,13 +142,24 @@ class PSBController extends Controller
     {
         $rules = [];
         foreach (DaftarUlangSetting::definitions() as $key => [$label, $type, $default]) {
-            $rules[$key] = $type === 'int' ? 'required|integer|min:0' : 'nullable|string|max:1000';
+            $rules[$key] = $type === 'int' ? 'required|integer|min:0' : ($type === 'bool' ? 'nullable|boolean' : ($type === 'text' ? 'required|string|max:100' : 'nullable|string|max:1000'));
         }
         $request->validate($rules);
 
         DaftarUlangSetting::save($request->only(array_keys($rules)));
 
         return redirect()->route('du.pengaturan')->with('alert', ['message' => 'Pengaturan Daftar Ulang berhasil disimpan', 'type' => 'success']);
+    }
+
+    function toggleDaftarUlang()
+    {
+        $open = !DaftarUlangSetting::isOpen();
+        DaftarUlangSetting::setOpen($open);
+
+        return redirect()->back()->with('alert', [
+            'message' => $open ? 'Pendaftaran Daftar Ulang DIBUKA.' : 'Pendaftaran Daftar Ulang DITUTUP.',
+            'type' => $open ? 'success' : 'warning',
+        ]);
     }
 
     function verify(Request $request, $id) {
